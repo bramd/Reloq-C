@@ -68,10 +68,10 @@ extern THIS int   rm_UnicodeToMBCS(void *m, uint32_t lang, const uint16_t *in,
 
 extern void *cpp_new(uint32_t n) MANGLED("??2@YAPAXI@Z");
 
-extern STDCALL int32_t api_get_available_filters(void *h2, int32_t lang,
+extern STDCALL void api_get_available_filters(void *h2, int32_t lang,
                                                  uint32_t *ids, uint32_t *n)
     MANGLED("_eciGetAvailableFilters2@16");
-extern STDCALL int32_t api_get_filter_description(void *h2, int32_t lang,
+extern STDCALL void api_get_filter_description(void *h2, int32_t lang,
                                                   uint32_t id, char *out)
     MANGLED("_eciGetFilterDescription2@16");
 

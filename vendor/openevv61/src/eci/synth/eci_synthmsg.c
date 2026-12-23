@@ -569,6 +569,11 @@ THIS int32_t stg_startUpSound(SynthThread *t, int32_t *opened)
    and the two are only interchangeable if the reference count is exactly
    one, which is not something this layer can promise. */
 extern int reloq61_inline_queue(const void *queue);
+#ifdef EVV_NO_THREADS
+#define RUNS_INLINE(q) ((void)(q), 1)
+#else
+#define RUNS_INLINE(q) reloq61_inline_queue(q)
+#endif
 static int32_t postAndCommit(SynthThread *t, ETImessage *m, int32_t seq,
                              int32_t units, int drop_on_failure)
 {
@@ -576,7 +581,7 @@ static int32_t postAndCommit(SynthThread *t, ETImessage *m, int32_t seq,
     int16_t sent;
 
     m->vt->addRef(m);
-    if (reloq61_inline_queue(ST_APP(t))) {
+    if (RUNS_INLINE(ST_APP(t))) {
         APP_POSTED(ST_APP(t)) = seq;
         ST_PENDING(t) += units;
         ST_POSTED(t) = 1;
@@ -760,7 +765,7 @@ THIS int32_t st_addParam(SynthThread *t, char *text, uint32_t len)
 THIS int32_t st_block(SynthThread *t)
 {
     /* The private caller already owns the serialized execution path. */
-    if(reloq61_inline_queue(ST_APP(t)))return OK;
+    if(RUNS_INLINE(ST_APP(t)))return OK;
     void *lock = ST_LOCK(t);
     int32_t rc = ERR_FAILED;
     MsgPlain *m;

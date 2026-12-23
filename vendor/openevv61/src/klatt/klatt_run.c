@@ -103,7 +103,7 @@ typedef int (THIS *IsEmptyFn)(void *self);
 extern void setInterrupt(DeltaThis *d, int32_t on) MANGLED("_setInterrupt");
 extern int32_t deleteSleepCycle(int32_t h) MANGLED("_deleteSleepCycle");
 extern long clock(void);
-extern void stmarray_delete(DeltaThis *d) MANGLED("_stmarray_delete");
+extern int32_t stmarray_delete(DeltaThis *d) MANGLED("_stmarray_delete");
 extern void deltaHeapCleanup(DeltaThis *d) MANGLED("_deltaHeapCleanup");
 extern void dlangCleanup(DeltaThis *d) MANGLED("_dlangCleanup");
 extern void vnstackCleanup(DeltaThis *d) MANGLED("_vnstackCleanup");
@@ -627,11 +627,30 @@ int dlang_new(DeltaThis *d)
 int callSynthesizeArray(DeltaThis *d, Cell *rate, Cell *c2, Cell *c3,
                         Cell *c4, Cell *c5, Cell *c6, Cell *c7, Cell *c8,
                         Cell *c9, Cell *c10, Cell *c11, Cell *c12, Cell *c13,
+#if defined(__wasm__)
+                        int32_t t0, int32_t t1, int32_t t2, int32_t t3,
+                        int32_t t4, int32_t t5, int32_t t6, int32_t t7,
+                        int32_t t8, int32_t t9, int32_t t10)
+#else
                         ...)
+#endif
 {
     int32_t frame[FRAME_WORDS];
     int32_t v2, v3, v4, v5, v6, v7, v8, v9, v10, v11, v12, v13;
+#if defined(__wasm__)
+    /* Wasm passes variable arguments through memory; every rule calls this
+       through a fixed 25-word prototype. */
+    const int32_t tail[] = { t0, t1, t2, t3, t4, t5, t6, t7, t8, t9, t10 };
+    int at = 0;
+#define TAIL_START()
+#define TAIL_NEXT() (at < 11 ? tail[at++] : 0)
+#define TAIL_END()
+#else
     va_list ap;
+#define TAIL_START() va_start(ap, c13)
+#define TAIL_NEXT() va_arg(ap, int32_t)
+#define TAIL_END() va_end(ap)
+#endif
     void *buf;
     int32_t n;
     int ok;
@@ -664,19 +683,19 @@ int callSynthesizeArray(DeltaThis *d, Cell *rate, Cell *c2, Cell *c3,
     /* Everything after the fixed arguments was pushed by a rule, so each one
        is a value and has to be read back as one: a pointer is wider than that
        where a pointer is wider than a value. */
-    va_start(ap, c13);
-    n = cell_word(EVV_AT(Cell *, va_arg(ap, int32_t)));
+    TAIL_START();
+    n = cell_word(EVV_AT(Cell *, TAIL_NEXT()));
     while (n != 0) {
         n--;
         if (n < 0) {
-            va_end(ap);
+            TAIL_END();
             cpp_delete(buf);
             return 1;
         }
-        frame[n] = cell_word(EVV_AT(Cell *, va_arg(ap, int32_t)));
-        n = cell_word(EVV_AT(Cell *, va_arg(ap, int32_t)));
+        frame[n] = cell_word(EVV_AT(Cell *, TAIL_NEXT()));
+        n = cell_word(EVV_AT(Cell *, TAIL_NEXT()));
     }
-    va_end(ap);
+    TAIL_END();
 
     ok = synthesize(d, buf, 1, 0, 0, v2, v3, v4, v5, v6, v7, v8, v9, v10,
                     v11, v12, v13, frame) ? 0 : 1;

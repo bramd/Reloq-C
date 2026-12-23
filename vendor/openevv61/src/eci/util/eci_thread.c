@@ -274,6 +274,12 @@ THIS int32_t th_start(ETIThread *t, int32_t priority)
     struct ral_sem s;
     struct ral_task task;
 
+#ifdef EVV_NO_THREADS
+    /* Every message runs inline on the caller; no body is ever needed. */
+    (void)s; (void)task; (void)priority;
+    t->status = TH_RUNNING;
+    return 1;
+#endif
     t->asked_to_stop = 0;
 
     s.handle = t->gate;
@@ -321,6 +327,9 @@ THIS void th_exit(ETIThread *t, uint32_t code)
    or has already finished, is nothing to wait for. */
 THIS int32_t th_waitForExit(ETIThread *t)
 {
+#ifdef EVV_NO_THREADS
+    t->status = TH_FINISHED;
+#endif
     struct ral_sem s;
     int32_t took;
 

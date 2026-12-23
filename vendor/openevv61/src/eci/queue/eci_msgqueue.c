@@ -356,6 +356,10 @@ THIS uint32_t qt_run(ETImessageQueueThread *t)
    stops between two messages rather than in the middle of one. */
 THIS void qt_terminate(ETImessageQueueThread *t)
 {
+#ifdef EVV_NO_THREADS
+    (void)t;
+    return;
+#endif
     sy_eventWait(t->gate, -1);
     sy_eventUnsignal(t->gate);
 

@@ -101,7 +101,7 @@ void setnonseqIndex(delta_state *d, int8_t field)
 /* Say which statement types may run out of order. Everything is cleared
    first, so this says what the whole set is rather than adding to it. The
    count comes in a token and the types follow it one to an argument. */
-#if defined(__APPLE__) && defined(__aarch64__)
+#if (defined(__APPLE__) && defined(__aarch64__)) || defined(__wasm__)
 /* Apple's arm64 passes a variadic function's variable arguments on the stack,
    not in registers. Every call to an entry is made through a fixed prototype
    (delta_call_N and call_entry in src/delta/delta_rules.c), which puts the
@@ -116,12 +116,21 @@ void setnonseqIndex(delta_state *d, int8_t field)
    site in every language passes four (the state, the count token, two types),
    and the six slots cover any count up to eight arguments, read in the order
    the variadic version reads them. */
+#if defined(__wasm__)
+/* An indirect call must match the callee's arity exactly: always four. */
+#define NSQ_SLOTS 2
+int32_t setNonSequential(delta_state *d, const void *count_tok,
+                         uintptr_t t0, uintptr_t t1)
+{
+    const uintptr_t slot[NSQ_SLOTS] = { t0, t1 };
+#else
 #define NSQ_SLOTS 6
 int32_t setNonSequential(delta_state *d, const void *count_tok,
                          uintptr_t t0, uintptr_t t1, uintptr_t t2,
                          uintptr_t t3, uintptr_t t4, uintptr_t t5)
 {
     const uintptr_t slot[NSQ_SLOTS] = { t0, t1, t2, t3, t4, t5 };
+#endif
     int          next = 0;
     const void  *one;
     int32_t      i, left;

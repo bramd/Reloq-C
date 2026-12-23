@@ -107,9 +107,9 @@ extern void  cpp_delete(void *p) MANGLED("??3@YAXPAX@Z");
 
 extern THIS ETImessage *msg_ctor(ETImessage *m, uint32_t type)
     MANGLED("??0ETImessage@@QAE@K@Z");
-extern THIS void sy_mutexCtor(void *m, int32_t k) MANGLED("??0Mutex@@QAE@H@Z");
+extern THIS void *sy_mutexCtor(void *m, int32_t k) MANGLED("??0Mutex@@QAE@H@Z");
 extern THIS void sy_mutexDtor(void *m) MANGLED("??1Mutex@@QAE@XZ");
-extern THIS void sy_eventCtor(void *e, int32_t k) MANGLED("??0ETIEvent@@QAE@H@Z");
+extern THIS void *sy_eventCtor(void *e, int32_t k) MANGLED("??0ETIEvent@@QAE@H@Z");
 extern THIS void sy_eventDtor(void *e) MANGLED("??1ETIEvent@@QAE@XZ");
 extern THIS int32_t sy_eventSignal(void *e) MANGLED("?signal@ETIEvent@@QAEHXZ");
 extern THIS void *eq_ctor(ETIqueue *q, uint32_t n)

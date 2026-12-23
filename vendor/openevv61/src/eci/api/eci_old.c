@@ -53,7 +53,7 @@ typedef struct QueueElement {
 extern int32_t STDCALL api_poll(void *h) MANGLED("_eciPoll2@4");
 extern int32_t STDCALL api_stop(void *h) MANGLED("_eciStop2@4");
 extern int32_t STDCALL api_synthesize(void *h) MANGLED("_eciSynthesize2@4");
-extern void STDCALL api_version(int32_t *a, int32_t *b, int32_t *c,
+extern int32_t STDCALL api_version(int32_t *a, int32_t *b, int32_t *c,
                                   int32_t *d) MANGLED("_eciVersion2@16");
 extern int lg_eciGetAvailableLanguages2(uint32_t *out, int *count)
     MANGLED("?eciGetAvailableLanguages2@@YAHPAW4ECILanguageDialect@@PAH@Z");
@@ -64,7 +64,7 @@ extern int32_t STDCALL api_new(void **out, int32_t language)
 extern int32_t STDCALL api_delete(void *h2) MANGLED("_eciDelete2@4");
 extern int32_t STDCALL api_get_param(void *h2, int32_t k, int32_t p,
                                       int32_t *out) MANGLED("_eciGetParam2@16");
-extern void STDCALL api_register_callback(void *h2, void *cb, void *inst,
+extern int32_t STDCALL api_register_callback(void *h2, void *cb, void *inst,
                                            void *a, void *b)
     MANGLED("_eciRegisterCallback2@20");
 extern void *api_get_rom_mngr(void *h2) MANGLED("_eciGetRomMngr2");
