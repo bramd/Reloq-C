@@ -263,23 +263,27 @@ module exists yet and the approach has not been approved. Explicit German-style
 phonemes already work under the Dutch ID in its probe, so listening can start
 before Dutch text rules exist.
 
-**Round 1: sounds.** Compare two versions made from explicit phonemes, ordered
-by how much the answer changes the module:
+**Round 1: sounds.** Mostly comparisons between two versions, ordered by how
+much the answer changes the module:
 
-| Question | Example words |
-| --- | --- |
-| Final *-er*: vocalised as in German, or with r | water, Nederland |
-| *w*: closer to German w or English w | water, wie |
-| *ij/ei*: `Ej` or `'aj'` | ijs, trein |
-| *ui*: is `'OE'j` right | huis, tuin |
-| *g* and *ch*: how hard, and should they differ | goed, acht |
-| *p, t, k*: with or without aspiration | pak, tak, kat |
-| *r* | rood, vraag |
-| Final *-en*: with or without n | lopen, praten |
-| Melody | statements, yes/no questions, lists |
+| Question | Example words | What it needs |
+| --- | --- | --- |
+| Final *-er*: vocalised as in German, or with r | water, Nederland | Approximation now; the real Dutch form needs an engine change |
+| *w*: `v` or `w` | water, wie | Ready |
+| *ij/ei*: `Ej` or `'aj'` | ijs, trein | Ready |
+| *ui*: is `'OE'j` right | huis, tuin | Ready as a single sample |
+| *g* and *ch*: `x` or `g`, and should they differ | goed, acht | Ready |
+| *p, t, k*: with or without aspiration | pak, tak, kat | Two engine builds |
+| *r* | rood, vraag | Ready as a single sample; alternatives untested |
+| Final *-en*: with or without n | lopen, praten | Phonemes; not yet tested |
+| Melody | statements, yes/no questions, lists | Two engine builds for the contour |
 
-Differences that phonemes cannot express, probably aspiration and melody, need
-two engine builds.
+"Ready" means the Dutch probe produced the sound, or different audio for the
+two versions. Nobody has judged the quality yet.
+
+The engine currently turns every tested final `@r` into the vocalised German
+`R`. Until that changes, `` `[.1va.0tEr] `` and `` `[.1va.0t@.0r@] `` keep the r,
+but neither is exactly *water*. Tell testers that these are approximations.
 
 **Round 2: text rules,** once the frontend exists. About 100 short samples:
 
