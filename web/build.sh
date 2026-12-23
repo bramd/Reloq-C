@@ -9,11 +9,14 @@ mkdir -p "$out" "$build/host"
 flags="-O2 -fsigned-char -sSUPPORT_LONGJMP=wasm -DEVV_NO_THREADS -DARENA_DEFAULT=33554432 -Wno-everything"
 make -j"$(nproc)" -C "$vendor" -f Makefile.native BUILD="$build/rules" OPT="$flags" PORT=posix CC=emcc AR=emar
 
-# Same source selection as eci/Makefile. The rate transfer has an SSE2 path that maps to WASM SIMD.
+# Same source selection as eci/Makefile.
 find src -maxdepth 1 -name '*.c' | grep -vE '/reloq_(host|voice_filter|orthography|german_word_edges|english.*)\.c$' > "$build/sources"
 echo src/reloq_english_spr.c >> "$build/sources"
 export build
-xargs -P"$(nproc)" -I{} sh -c 'emcc -O2 -msimd128 -msse2 -DRELOQ_RATE_TRANSFER_NO_AVX2 -std=c11 -fsigned-char -ffp-contract=off -ffunction-sections -fdata-sections -sSUPPORT_LONGJMP=wasm -Iinclude -c {} -o "$build/host/$(basename {} .c).o"' < "$build/sources"
+export host="-O2 -std=c11 -fsigned-char -ffp-contract=off -ffunction-sections -fdata-sections -sSUPPORT_LONGJMP=wasm -Iinclude"
+xargs -P"$(nproc)" -I{} sh -c 'emcc $host -c {} -o "$build/host/$(basename {} .c).o"' < "$build/sources"
+# Its SSE2 path maps to WASM SIMD, a third faster at 16 kHz and up.
+emcc $host -msimd128 -msse2 -DRELOQ_RATE_TRANSFER_NO_AVX2 -c src/reloq_rate_transfer.c -o "$build/host/reloq_rate_transfer.o"
 
 # A registry naming only the wanted languages lets the linker drop the others.
 keep=$(echo $languages | tr ' ' '|')

@@ -6,9 +6,9 @@ single-threaded in a Web Worker, and needs no special HTTP headers.
 ## Build and try
 
     source /path/to/emsdk/emsdk_env.sh     # tested with Emscripten 7.0.5
-    web/build.sh en enus61
-    web/build.sh de "dede61 enus61"
-    web/build.sh fr frfr61
+    bash web/build.sh en enus61
+    bash web/build.sh de "dede61 enus61"
+    bash web/build.sh fr frfr61
     python3 -m http.server -d web/dist 8765
 
 The first build compiles every language (a few minutes); later ones only link.
