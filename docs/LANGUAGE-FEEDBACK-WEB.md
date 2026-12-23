@@ -53,7 +53,14 @@ found AB tests more reliable for comparing systems. The
 [guidelines by Cooper et al.](https://arxiv.org/html/2503.03250v2) call
 "naturalness" under-specified, so the questions here are concrete.
 
-### 2. Suggest a pronunciation
+### 2. Try your own text
+
+The tester enters text, listens, and uses the same verdict form. This covers
+problems that a respelling cannot express, such as version numbers, quotation
+marks or mixed Dutch and English. The text is stored as a tester's sample. A
+developer can add it to the set that others judge.
+
+### 3. Suggest a pronunciation
 
 The tester picks or enters a word, optionally in a sentence, and chooses:
 
@@ -65,7 +72,7 @@ The tester picks or enters a word, optionally in a sentence, and chooses:
 "Listen" plays the current and the suggested version. If the audio is
 identical, the page says so. "Send" stores what was heard.
 
-### 3. Suggest a rule
+### 4. Suggest a rule
 
 A rule is a structured description, not code:
 
@@ -80,10 +87,14 @@ The page plays the current pronunciation of every example, so the tester can
 see whether the rule is already covered. A developer implements accepted
 rules. The examples and exceptions become regression cases.
 
-### 4. Follow up
+### 5. Follow up
 
 "My feedback" lists each item as new, accepted, fixed in a build, or declined
 with a reason. A fixed item gets a "Listen again" link.
+
+The site hears only what the engine makes of a text. Typing echo, character
+navigation and punctuation levels depend on the screen reader. Problems with
+those still belong in GitHub Issues.
 
 ## What developers can do
 
@@ -188,9 +199,13 @@ German because Dutch does not exist yet.
 
 - Plain text: at most 300 characters. Remove control characters and every
   backtick. Do not rely on the engine's tag setting.
+- Text goes in as UTF-8 through `eciAddTextUtf8`; `eciAddText` expects the
+  language's code page. The measurements used ASCII only, so test *zeeën* and
+  *€ 2,50* when building the renderer.
 - Phonemes: one word at a time. Allow only the language's symbols, and add the
   `` `[ `` and `]` on the server. Accept the input only if the phoneme output
-  contains exactly one bracketed group. The invalid example above returns many.
+  contains exactly one bracketed group. Run this check with `eciInputType=1`;
+  with 0 the output spells out valid phonemes too. The invalid example above returns many.
 - Free text requires login and has a limit per user.
 - Run the renderer as an unprivileged user without network access, with memory
   and time limits.
@@ -212,7 +227,7 @@ whose audio changed return to testers.
 | --- | --- |
 | `users` | email, optional display name, region, native speaker, contribution terms accepted, admin |
 | `builds` | language, commit, label, path, active |
-| `samples` | language, text, topic, source, active, expected phonemes |
+| `samples` | language, text, topic, source, optional submitting user, active, expected phonemes |
 | `judgements` | user, sample, build A, audio hash A, optional build B and hash B, speed, verdict, problem, word, comment |
 | `suggestions` | user, optional sample, kind (respelling, phonemes, rule), word, value, phonemes returned, build, audio hash, rule details, status, note, fixed in build |
 
@@ -230,6 +245,8 @@ samples and phoneme list, but no new tables.
   {"language":"nl-NL","text":"hond","expected":"[phonemes]","topic":"final-devoicing","suggestion":123,"agree":{"NL":3,"BE":1},"build":"<commit>"}
   ```
 
+  This includes samples that testers agree sound good, with their current
+  phonemes, so that later changes do not break them.
 - **Rules (JSON Lines):** the structured fields, with examples and exceptions.
 
 Exports contain no email addresses or display names. Prefer a general rule
@@ -287,7 +304,8 @@ Until these exist, the site can be developed against German.
 ## Build order
 
 1. **Renderer:** the C program, with tests for the input cases measured above.
-2. **Judging:** login, samples, builds, the judging page and JSON export. This
+2. **Judging:** login, samples, builds, the judging page, own text and JSON
+   export. This
    is enough for a first Dutch round.
 3. **Pronunciations:** respelling and phonemes with playback, review and `.dic`
    export.
