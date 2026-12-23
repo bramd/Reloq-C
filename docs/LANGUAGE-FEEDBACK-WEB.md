@@ -296,9 +296,9 @@ but neither is exactly *water*. Tell testers that these are approximations.
 | Numbers, dates and money | 21, 1e, 23-12-2026, € 2,50 |
 | Abbreviations and clitics | btw, NS, m.a.w., 's avonds, zo'n |
 
-A native speaker should check both word lists. Decide first whether the module
-targets the Netherlands standard. Flemish judgements remain useful, but should
-not be averaged into it.
+A native speaker should check both word lists. The module targets
+Netherlands Dutch. Flemish judgements remain useful, but should not be averaged
+into it.
 
 Accepted exceptions go to the module as `.dic` lines (proposed file
 `NLDmain.dic`). General rules are written in C from the submitted context,
@@ -335,10 +335,36 @@ examples and exceptions.
 
 Evaluate after step 2 with two or three testers before building the rest.
 
-Suggested hosting: one small Linux server with glibc 2.35 or later, a Phoenix
-release, SQLite and a daily database backup. Keep the web app in its own
-repository, because its dependencies and releases are separate from the engine.
-The renderer belongs in this repository because it follows the engine's API.
+## Deployment
+
+One Docker image that runs on a home server or on Fly.io. Start from the
+Dockerfile that `mix phx.gen.release --docker` creates. It uses Debian and runs
+as an unprivileged user.
+
+- **Image:** the web app only. It contains no engine, so a new engine build
+  does not require a new image, and publishing the image does not distribute
+  the engine.
+- **`/data` volume:** `feedback.db`, `builds/<commit>/` and `cache/`. The audio
+  cache can be deleted at any time.
+- **Engine builds:** compiled in a separate builder container on Ubuntu 22.04,
+  for the server's processor type, then copied to `/data/builds` and registered.
+- **Migrations:** run when the container starts, because the volume is not
+  available while the image is built.
+- **Settings:** host name, secret key and SMTP details as environment
+  variables. Magic-link login needs working outgoing email.
+- **HTTPS:** a reverse proxy on the home server; Fly.io's proxy there.
+- **One instance only.** SQLite and the cache are local files, so do not scale
+  to several containers.
+- **Backup:** a daily copy made with SQLite's backup command, stored elsewhere.
+  Copying the live database file can produce a damaged backup.
+
+The home server is the simpler start for an invited group. Moving to Fly.io
+later means copying `/data`, adding a `[mounts]` entry to `fly.toml` and
+changing the settings.
+
+Keep the web app in its own repository, because its dependencies and releases
+are separate from the engine. The renderer belongs in this repository because
+it follows the engine's API.
 
 ## Left out for now
 
@@ -348,8 +374,13 @@ The renderer belongs in this repository because it follows the engine's API.
 - **Public discussion, points and rankings:** the pilot does not need them.
 - **Automatic changes to the engine:** a person reviews every change.
 
-## Decisions needed
+## Decisions
 
-1. Invitation only at first? Recommended: yes.
-2. Which standard does the Dutch module target? Suggested: Netherlands Dutch.
-3. Where will the site and its repository live?
+Made on 23 December 2026:
+
+1. The site starts by invitation only.
+2. The Dutch module targets Netherlands Dutch.
+3. The site ships as a Docker container for a home server or Fly.io.
+
+Open: whether the Dutch module will be based on a copy of the German module.
+Round 1 depends on this. The site itself can be built and tested with German.
