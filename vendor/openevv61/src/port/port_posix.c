@@ -123,6 +123,13 @@ static int evv_gate_wait(struct evv_gate *g, int ms, int take)
 
     pthread_mutex_lock(&g->lock);
     while (g->count <= 0) {
+#ifdef EVV_NO_THREADS
+        /* Nobody else exists to signal it. */
+        if (ms < 0)
+            abort();
+        rc = EVV_WAIT_TIMEOUT;
+        break;
+#endif
         if (ms < 0) {
             pthread_cond_wait(&g->wake, &g->lock);
             continue;

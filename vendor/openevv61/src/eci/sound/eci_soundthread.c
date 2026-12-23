@@ -106,7 +106,7 @@ extern int32_t RAL_THREAD_PRIORITY_NORMAL;
 extern THIS ETImessage *msg_ctor(ETImessage *m, uint32_t type)
     MANGLED("??0ETImessage@@QAE@K@Z");
 extern THIS void sy_mutexDtor(void *m) MANGLED("??1Mutex@@QAE@XZ");
-extern THIS void sy_eventCtor(void *e, int32_t held)
+extern THIS void *sy_eventCtor(void *e, int32_t held)
     MANGLED("??0ETIEvent@@QAE@H@Z");
 extern THIS void sy_eventDtor(void *e) MANGLED("??1ETIEvent@@QAE@XZ");
 extern THIS int32_t sy_eventWait(void *e, int32_t ms)
@@ -248,13 +248,35 @@ THIS int32_t qt_waitForExit(ETImessageQueueThread *t)
 
 /* A message only goes on if the thread is running and has not been asked to
    stop, or it would sit there for ever. */
+#ifndef POST_QUEUED
+#define POST_QUEUED 1
+#endif
+#ifdef EVV_NO_THREADS
+/* No thread will take it off the queue, so the caller runs it. */
+static int16_t run_now(ETImessageQueueThread *t, ETImessage *m)
+{
+    ETImessage *ran = m;
+
+    m->vt->addRef(m);
+    t->vt->translateMessage(t, &ran);
+    ran->vt->run(ran);
+    ran->result = 1;
+    m->vt->release(m);
+    return POST_QUEUED;
+}
+#endif
+
 THIS int16_t qt_postMessage(ETImessageQueueThread *t, ETImessage *m)
 {
     int16_t rc = 0;
 
     sy_eventWait(t->gate, -1);
     if (th_getStatus(t) == 1 && !th_shouldTerminate(t))
+#ifdef EVV_NO_THREADS
+        rc = run_now(t, m);
+#else
         rc = t->queue.vt->postMessage(&t->queue, m, 0, 0, 0);
+#endif
     return rc;
 }
 
@@ -264,7 +286,11 @@ THIS int16_t qt_sendMessage(ETImessageQueueThread *t, ETImessage *m)
 
     sy_eventWait(t->gate, -1);
     if (th_getStatus(t) == 1 && !th_shouldTerminate(t))
+#ifdef EVV_NO_THREADS
+        rc = run_now(t, m);
+#else
         rc = t->queue.vt->sendMessage(&t->queue, m, 0, 0, 0);
+#endif
     return rc;
 }
 

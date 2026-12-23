@@ -1,0 +1,21 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>ReLoq C in WebAssembly</title>
+<style>body{font:1.1rem/1.5 system-ui;max-width:40rem;margin:2rem auto;padding:0 1rem}label{display:block;margin-top:1rem}textarea{width:100%;box-sizing:border-box}</style>
+<h1>ReLoq C in WebAssembly</h1>
+<form><label for="l">Language</label><select id="l"><option value="en,65536">American English</option><option value="de,262144">German</option><option value="fr,196608">French</option></select>
+<label for="v">Voice</label><select id="v"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option></select>
+<label for="t">Text</label><textarea id="t" rows="4">Hello world, this is ReLoq C, running in your browser.</textarea>
+<p><button>Speak</button> <button type="button" id="s">Stop</button></form>
+<p id="st" role="status"></p>
+<script>
+const $=i=>document.getElementById(i),RATE=22050;let ctx,at=0,nodes=[],w,first,n=0,load=0;
+function start(){w=new Worker('worker.js',{type:'module'});w.onerror=e=>$('st').textContent='error '+e.message;w.onmessage=({data:d})=>{
+  if(d.loaded)load=d.loaded;
+  if(d.pcm){if(!n)first=d.ms;n+=d.pcm.length;const b=ctx.createBuffer(1,d.pcm.length,RATE),c=b.getChannelData(0);for(let i=0;i<c.length;i++)c[i]=d.pcm[i]/32768;
+    const s=ctx.createBufferSource();s.buffer=b;s.connect(ctx.destination);at=Math.max(at,ctx.currentTime+.02);s.start(at);at+=b.duration;nodes.push(s)}
+  if(d.error)$('st').textContent='error '+d.error;
+  if('done' in d)$('st').textContent=`ok=${d.done}, ${(n/RATE).toFixed(2)} s audio, load ${load.toFixed(0)} ms, first audio ${first?.toFixed(0)} ms, synthesis ${d.ms.toFixed(0)} ms, memory ${(d.heap/1048576).toFixed(0)} MB, isolated=${crossOriginIsolated}`}}
+function stop(){for(const s of nodes)try{s.stop()}catch{}nodes=[];at=0}
+function speak(){ctx??=new AudioContext;ctx.resume();stop();n=0;if(!w)start();const [module,lang]=$('l').value.split(',');$('st').textContent='Working';w.postMessage({module,lang:+lang,rate:2,voice:+$('v').value,text:$('t').value})}
+document.forms[0].onsubmit=e=>{e.preventDefault();speak()};$('s').onclick=stop;
+const q=new URLSearchParams(location.search);if(q.has('l')){$('l').selectedIndex=+q.get('l');speak()}
+</script></html>

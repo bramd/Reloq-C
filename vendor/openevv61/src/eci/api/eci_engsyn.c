@@ -57,11 +57,10 @@ extern int32_t initializeIO(delta_state *d);
 extern void    vcmdend(delta_state *d, int32_t how);
 extern void    setInterrupt(delta_state *d, int32_t on);
 extern void    throwDeltaErrorNow(delta_state *d);
-extern void    stopSynthesizing(delta_state *d);
+extern int32_t stopSynthesizing(delta_state *d);
 extern void    eciLinkCleanup(delta_state *d);
 extern void    deltaCleanup(delta_state *d);
-extern int32_t insertDelayedSynthIndex(delta_state *d, int32_t index,
-                                       int32_t delay);
+extern int32_t insertDelayedSynthIndex(delta_state *d, int32_t index);
 
 extern void *cpp_new(uint32_t n) MANGLED("??2@YAPAXI@Z");
 extern void  cpp_delete(void *p) MANGLED("??3@YAXPAX@Z");
@@ -93,7 +92,7 @@ extern void    registerSynthIndexCallback(delta_state *d, void *fn, void *param)
 extern void    registerPhonemeCallback(delta_state *d, void *fn, void *param);
 extern void    initGlobalVars(delta_state *d);
 extern void    resetDelayedSynthQueue(delta_state *d);
-extern void    flushDelayedSynthQueue(delta_state *d);
+extern int32_t flushDelayedSynthQueue(delta_state *d);
 extern int32_t vdltinit(delta_state *d, int32_t how);
 extern int32_t vinitrun(delta_state *d);
 extern int8_t  vffind_lf(delta_state *d, const char *name);
@@ -238,14 +237,14 @@ STDCALL int32_t es_engsynClearInput(delta_state *d)
 /* Both answer true for success, where the layer below answers nought. */
 STDCALL int32_t es_engsynInsertSynthesisIndex(delta_state *d, int32_t index)
 {
-    return insertDelayedSynthIndex(d, index, 0) == 0;
+    return insertDelayedSynthIndex(d, index) == 0;
 }
 
 STDCALL int32_t es_engsynInsertDelayedSynthesisIndex(delta_state *d,
                                                      int32_t index,
                                                      int32_t delay)
 {
-    return insertDelayedSynthIndex(d, index, delay) == 0;
+    return insertDelayedSynthIndex(d, index) == 0;
 }
 
 /* ---- the user dictionary --------------------------------------------- */

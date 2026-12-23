@@ -173,10 +173,10 @@ extern int32_t ev_engineHz(int32_t rate);
 extern THIS char *fm_filterText(void *m, const char *text, int32_t engine)
     MANGLED("?filterText@FilterManager@@QAEPADPBDJ@Z");
 
-extern THIS int32_t cm_registerCallbackA(void *c, uint32_t which,
+extern THIS void cm_registerCallbackA(void *c, uint32_t which,
                                               IndexCallback cb, void *param)
     MANGLED("?registerCallback@ConcatenationManager@@QAEXKP6AXHPAX@Z0@Z");
-extern THIS int32_t cm_registerCallbackB(void *c, uint32_t which,
+extern THIS void cm_registerCallbackB(void *c, uint32_t which,
                                              UserCallback cb, void *param)
     MANGLED("?registerCallback@ConcatenationManager@@QAEXKP6AXPAX@Z0@Z");
 extern THIS int32_t cm_engineSupports(void *c, uint32_t a, uint32_t b)
@@ -321,6 +321,10 @@ THIS int32_t stw_pause(SynthThread *t, int32_t how)
 extern int reloq61_inline_queue(const void *queue);
 THIS int32_t stw_unblock(SynthThread *t)
 {
+#ifdef EVV_NO_THREADS
+    (void)t;
+    return OK;
+#endif
     if(reloq61_inline_queue(ST_APP(t)))return OK;
     int32_t rc = OK;
 
