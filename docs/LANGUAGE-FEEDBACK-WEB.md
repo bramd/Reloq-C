@@ -1,6 +1,6 @@
 # Language feedback site: design
 
-Status: proposal, 23 December 2026. Nothing is built yet. First language: Dutch.
+Status: proposal, 23 December 2026. The site is not built yet. First language: Dutch.
 
 ## Goal
 
@@ -43,9 +43,11 @@ One sample per page, in this order:
    number or abbreviation, other), which word, and a comment.
 6. "Save and next", "Skip" and "Suggest a better pronunciation".
 
-If two builds produce different audio for a sample, the page offers version 1
-and version 2 in random order. The choices are "1 is better", "2 is better",
-"No difference" and "Both wrong". The page does not say which is newer.
+Some samples have two versions: two pronunciations from the same build, such as
+two forms of *ui* in *huis*, or the same text from two builds. The page offers
+version 1 and version 2 in random order. The choices are "1 is better", "2 is
+better", "No difference" and "Both wrong". The page does not say what differs
+or which build is newer.
 
 Direct comparison is used because
 [Google's comparison of MOS and AB tests](https://research.google/pubs/mos-vs-ab-evaluating-text-to-speech-systems-reliably-using-clustered-standard-errors/)
@@ -215,8 +217,8 @@ German because Dutch does not exist yet.
 A build is a directory containing the renderer and its library, identified by
 the source commit. CI or a developer's machine builds it; an admin task
 registers it. Keep the current and previous builds, plus any still referenced
-by an open comparison. Judgements keep their commit and audio hash after a
-build is removed.
+by an open comparison. The database keeps each version's
+commit and audio hash after a build is removed.
 
 When a new build is registered, every active sample is rendered. Only samples
 whose audio changed return to testers.
@@ -228,7 +230,8 @@ whose audio changed return to testers.
 | `users` | email, optional display name, region, native speaker, contribution terms accepted, admin |
 | `builds` | language, commit, label, path, active |
 | `samples` | language, text, topic, source, optional submitting user, active, expected phonemes |
-| `judgements` | user, sample, build A, audio hash A, optional build B and hash B, speed, verdict, problem, word, comment |
+| `versions` | sample, build, input kind (text or phonemes), input, phonemes returned, audio hash |
+| `judgements` | user, version A, optional version B, preference, speed, verdict, problem, word, comment |
 | `suggestions` | user, optional sample, kind (respelling, phonemes, rule), word, value, phonemes returned, build, audio hash, rule details, status, note, fixed in build |
 
 The topic is a plain text field. A second language needs another language code,
@@ -254,33 +257,48 @@ over a dictionary line when several accepted words show the same pattern.
 
 ## Dutch pilot
 
-Start with about 100 short samples, tagged by topic. This starter set is to be
-checked by the Dutch module session and a native speaker:
+The Dutch module session has tested feasibility and proposes a Catalan-style C
+frontend on a copy of the German module, with language ID `0x000c0000`. No
+module exists yet and the approach has not been approved. Explicit German-style
+phonemes already work under the Dutch ID in its probe, so listening can start
+before Dutch text rules exist.
+
+**Round 1: sounds.** Compare two versions made from explicit phonemes, ordered
+by how much the answer changes the module:
+
+| Question | Example words |
+| --- | --- |
+| Final *-er*: vocalised as in German, or with r | water, Nederland |
+| *w*: closer to German w or English w | water, wie |
+| *ij/ei*: `Ej` or `'aj'` | ijs, trein |
+| *ui*: is `'OE'j` right | huis, tuin |
+| *g* and *ch*: how hard, and should they differ | goed, acht |
+| *p, t, k*: with or without aspiration | pak, tak, kat |
+| *r* | rood, vraag |
+| Final *-en*: with or without n | lopen, praten |
+| Melody | statements, yes/no questions, lists |
+
+Differences that phonemes cannot express, probably aspiration and melody, need
+two engine builds.
+
+**Round 2: text rules,** once the frontend exists. About 100 short samples:
 
 | Topic | Examples |
 | --- | --- |
-| Vowels and diphthongs | huis, deur, ijs, nieuw, eeuw |
-| g, ch and sch | goed, acht, schip, logisch |
 | Final devoicing | hond / honden, heb / hebben |
-| Unstressed vowels and final -n | lopen, de, gemakkelijk |
 | Stress | voorkomen (both meanings, in sentences), kantoor |
 | Compounds | bommelding, zeeën, stadhuis, massagebed |
 | Loanwords | bureau, garage, computer |
 | Numbers, dates and money | 21, 1e, 23-12-2026, € 2,50 |
 | Abbreviations and clitics | btw, NS, m.a.w., 's avonds, zo'n |
-| Sentence melody | statements, yes/no questions, lists |
 
-Decide first whether the module targets the Netherlands standard. Flemish
-judgements remain useful, but should not be averaged into it.
+A native speaker should check both word lists. Decide first whether the module
+targets the Netherlands standard. Flemish judgements remain useful, but should
+not be averaged into it.
 
-The site needs four things from the Dutch module:
-
-1. a buildable commit and its ECI language ID;
-2. spoken output from explicit phonemes, as the German module has;
-3. the phoneme symbols, each with an example word;
-4. the topics where a listener's answer would change a decision.
-
-Until these exist, the site can be developed against German.
+Accepted exceptions go to the module as `.dic` lines (proposed file
+`NLDmain.dic`). General rules are written in C from the submitted context,
+examples and exceptions.
 
 ## Licensing and privacy
 
@@ -304,12 +322,11 @@ Until these exist, the site can be developed against German.
 ## Build order
 
 1. **Renderer:** the C program, with tests for the input cases measured above.
-2. **Judging:** login, samples, builds, the judging page, own text and JSON
-   export. This
-   is enough for a first Dutch round.
+2. **Judging:** login, samples, builds, the judging page, comparison of
+   two versions, own text and JSON export. This is enough for round 1.
 3. **Pronunciations:** respelling and phonemes with playback, review and `.dic`
    export.
-4. **Comparisons:** two builds, changed audio only, and "Listen again".
+4. **New builds:** return only samples with changed audio, and "Listen again".
 5. **Rules:** the structured rule form.
 
 Evaluate after step 2 with two or three testers before building the rest.
