@@ -1,6 +1,8 @@
 # Language feedback site: design
 
-Status: proposal, 23 December 2026. The site is not built yet. First language: Dutch.
+Status: 24 December 2026. The tester page, exact replay and the first tuning step
+exist as prototypes in [`web/`](../web/README.md). The site with accounts does not
+exist yet. First language: Dutch.
 
 ## Goal
 
@@ -18,36 +20,24 @@ builds, not for a large anonymous crowd.
 
 ## Recommendation
 
-- Phoenix with ordinary server-rendered pages and forms, and SQLite.
-- The existing engine runs on the server in a small separate C program. It
-  returns WAV; the browser only plays audio.
-- Each judgement is tied to the exact build and the exact audio.
-- Suggestions can be heard before they are sent.
-- Results are exported as `.dic` lines and regression cases. A developer
-  decides what goes into the module; the site never changes the engine.
+- The engine runs in the tester's browser as WebAssembly. Testers can type a
+  sentence, change speed and pitch, and hear it at once.
+- The server is Phoenix with SQLite. It handles invitations, stores feedback
+  and serves engine builds. It never runs the engine.
+- Every item stores the exact build, text, settings and audio hash, so anyone
+  can reproduce what the tester heard.
+- A scheduled job replays new feedback and asks `claude -p` for the next
+  versions to try. A person approves each round, and listeners decide which
+  version is better. Claude cannot hear.
 - Start by invitation only.
 
 ## What testers can do
 
-### 1. Judge samples
+### 1. Judge the current round
 
-One sample per page, in this order:
-
-1. Heading, such as "Sample 3 of 20".
-2. Audio player. There is no autoplay, because it would talk over the screen
-   reader.
-3. The text, marked `lang="nl"`. It follows the audio so that testers can
-   listen before their own synthesizer reads the text.
-4. "How does this sound?": Good, Understandable but not right, or Wrong.
-5. Optional: what is wrong (a sound, stress, length, melody, word boundary,
-   number or abbreviation, other), which word, and a comment.
-6. "Save and next", "Skip" and "Suggest a better pronunciation".
-
-Some samples have two versions: two pronunciations from the same build, such as
-two forms of *ui* in *huis*, or the same text from two builds. The page offers
-version 1 and version 2 in random order. The choices are "1 is better", "2 is
-better", "No difference" and "Both wrong". The page does not say what differs
-or which build is newer.
+A round is a list of sentences, some with two or three versions in random
+order. The choices are "1 is better", "2 is better", "No difference" and "Both
+wrong". The page does not say what differs.
 
 Direct comparison is used because
 [Google's comparison of MOS and AB tests](https://research.google/pubs/mos-vs-ab-evaluating-text-to-speech-systems-reliably-using-clustered-standard-errors/)
@@ -55,12 +45,21 @@ found AB tests more reliable for comparing systems. The
 [guidelines by Cooper et al.](https://arxiv.org/html/2503.03250v2) call
 "naturalness" under-specified, so the questions here are concrete.
 
-### 2. Try your own text
+### 2. Try and annotate your own sentence
 
-The tester enters text, listens, and uses the same verdict form. This covers
-problems that a respelling cannot express, such as version numbers, quotation
-marks or mixed Dutch and English. The text is stored as a tester's sample. A
-developer can add it to the set that others judge.
+This part works in the prototype:
+
+1. Write a sentence of at most 300 characters, or choose an example.
+2. Choose voice, speed and pitch, then "Listen".
+3. Answer "How does this sound?": Good, Understandable but not right, or Wrong.
+4. Optionally choose a word, play only that word, choose what is wrong (sound,
+   length, stress, melody, reading, other) and add a comment. Repeat for other
+   words.
+5. Save.
+
+**Dutch text is not ready for this.** There is no Dutch text analysis yet, so
+typed sentences are read with German rules: "Mijn vrouw" becomes `mIjn vruf`.
+Only sentences with hand-written phonemes sound Dutch. See "Dutch pilot".
 
 ### 3. Suggest a pronunciation
 
@@ -104,7 +103,7 @@ those still belong in GitHub Issues.
 - Review a list grouped by word and topic. Items reported by most testers come
   first. Netherlands and Flanders are shown separately.
 - Accept, decline or merge items, with a note.
-- Compare two builds: which samples changed, and which accepted cases now
+- Compare two rounds: which samples changed, and which accepted cases now
   differ from their expected phonemes.
 - Export.
 
@@ -115,124 +114,126 @@ Three testers from the same region agreeing is a useful working threshold for
 
 Most testers will use a screen reader, so this is a core requirement.
 
-- Native `<audio controls>`, `<fieldset>`, radio buttons and `<button>`.
+- Native fields, `<fieldset>`, radio buttons and `<button>`. Audio starts only
+  after "Listen", because autoplay would talk over the screen reader.
 - Every action works by keyboard. No custom single-key shortcuts, because they
   conflict with browse mode.
-- After saving, the next page loads normally and has its own title and
-  heading. No live updates move content or focus.
+- After saving, focus moves to a heading that says how many items are saved.
+  Otherwise nothing moves focus.
+- One short status line reports waiting and errors.
 - Errors appear in a summary that receives focus, and beside the field.
-- Speed is chosen from slow, normal and fast. The engine renders each one, as
-  users will hear it, rather than the browser stretching the audio.
+- The engine renders the chosen speed, as users will hear it, rather than the
+  browser stretching the audio.
 - Interface in Dutch and English through Gettext.
 - Check with NVDA and VoiceOver before inviting testers.
-
-Core of the judging page:
-
-```html
-<main>
-  <h1>Fragment 3 van 20</h1>
-  <audio controls preload="auto" src="/audio/4f0c…" aria-label="Fragment 3"></audio>
-  <p lang="nl">De hond ligt in de tuin.</p>
-  <form method="post" action="/judgements">
-    <fieldset>
-      <legend>Hoe klinkt dit?</legend>
-      <label><input type="radio" name="verdict" value="good" required> Goed</label>
-      <label><input type="radio" name="verdict" value="off"> Verstaanbaar, maar niet goed</label>
-      <label><input type="radio" name="verdict" value="wrong"> Fout</label>
-    </fieldset>
-    <!-- optional: problem, word, comment -->
-    <button>Opslaan en volgende</button>
-  </form>
-</main>
-```
 
 ## Architecture
 
 ```text
-browser -> Phoenix -> SQLite
-                   -> WAV cache on disk
-                   -> renderer process -> libreloq_eci.so for one build
+browser: page + engine (WebAssembly) --feedback--> Phoenix + SQLite
+                                                        |
+home server, scheduled: replay in Node -> claude -p -> checks -> draft round
+                                                        |
+                                       a person approves -> next round online
 ```
 
-### Stack
+### Site
 
-| Option | Assessment |
+Phoenix with ordinary pages and forms. `mix phx.gen.auth --no-live` supplies
+magic-link login. LiveView adds nothing here, because the interactive part runs
+in the browser. The module is served only after login.
+
+The server treats every field as untrusted: it checks lengths and ranges,
+stores comments as plain text and shows them escaped. A tester could send a
+wrong audio hash, so the job always replays an item before using it.
+
+### Engine in the browser
+
+The [WebAssembly study](../web/README.md) covers all languages. For this site I
+tested the tuned Dutch build (round six) as well:
+
+| Check | Result |
 | --- | --- |
-| **Phoenix, controller pages** | Recommended. It is the preferred stack, and `mix phx.gen.auth --no-live` supplies accounts with magic-link login. Forms do not need a socket. |
-| Phoenix LiveView | Possible, but none of these pages needs live updates. Reconnects and page patches add screen-reader cases to test. |
-| Python | Its real advantage is that the repository already calls the engine through `ctypes`. That matters less because the engine should run in its own process. |
-| webMUSHRA or BeaqleJS | Suitable for fixed listening experiments. They do not cover suggestions, live rendering, review or export. |
-| Engine as WebAssembly | Saves server work, but sends the whole engine to every visitor. See "Licensing". |
-| GitHub issues | No hosting needed, but this is the process that proved hard to track in #49. |
+| Three samples against the native Linux recordings | same length, at most 3 of 32767 steps apart |
+| Chrome, Edge and Node | identical audio for the same items |
+| Speed, pitch, voice | change per sentence, without reloading |
+| `NL_*` tuning settings | change per sentence, without a new build |
+| Position of each word | available, and the audio stays bit for bit the same |
+| Module with Dutch, German and English | 37 MB, 7.2 MB with Brotli |
 
-### Renderer
+Safari, iPhone and Android are untested. Check these before inviting testers,
+since many will use a phone.
 
-A small C command-line program, to be added next to the other tools:
+Rules found by testing the engine:
 
-```text
-reloq-render <language> <voice> <speed> text|phonemes <input> <output.wav>
-```
+- Remove backticks from typed text. The engine speaks `` `[...] `` as phonemes even
+  with tags switched off.
+- Invalid phonemes return success but are read aloud as characters. Accept a
+  phoneme group only if the engine returns exactly one group for it.
 
-It writes the WAV file and prints the phonemes. Phoenix calls it with
-`System.cmd` and an argument list, never through a shell, and wraps it in
-`timeout`. A crash or endless loop then ends one render instead of the site.
-Do not load the engine into the Erlang VM as a NIF.
+### Rounds
 
-No existing tool does this: `tools/reloq_speak_wav.c` only covers the early
-German prototype.
+A round is a folder with one engine module, the settings of each version and
+the sentences. Test builds read their tuning settings while running, so most
+rounds need no new module. A code change does. Modules stay available while
+feedback refers to them.
 
-### Measurements
+## Tuning job
 
-The current engine was built and probed on x64 Ubuntu 24.04 in WSL, using
-German because Dutch does not exist yet.
+It runs on the home server, not on the site, on a schedule or by hand. The site
+never holds Claude credentials.
 
-| Check | Result | Consequence |
-| --- | --- | --- |
-| Synthesis of a word or short sentence | 1 to 7 ms | Render on request. |
-| New process, load, phonemes and synthesis | about 27 ms on average over 50 runs | One process per render; no worker pool. |
-| Same input rendered twice | identical audio | Cache by input and compare builds by audio hash. |
-| `` `[.1fagt] `` instead of `` `[.1fogt] `` | different audio | Suggested phonemes can be played. |
-| `` `[.1fogt] `` and `` `[.1fokt] `` | identical audio, both read back as `fokt` | Store the phonemes the engine returns. |
-| Invalid `` `[.1Zqqq] `` | success code, but the characters are read aloud | A success code does not validate phonemes. |
-| Bracketed phonemes with tags switched off | **still spoken as phonemes**, although the phoneme output spells them out | Switching tags off does not make text safe. |
-| Clean build with 16 threads | 2 min 36 s, 54 MB library | Build elsewhere, not on a small web server. |
+1. **Fetch** new feedback. Stop if there is none.
+2. **Replay** each item in Node. Skip items whose audio differs from what the
+   tester heard. No Claude is needed for steps 1 and 2.
+3. **Propose.** `claude -p` receives the feedback, the settings with their
+   limits, and the owner's earlier verdicts. It returns at most three versions,
+   plus problems that need code and contradictions between testers.
+4. **Check.** A script rejects unknown settings, values outside their limits and
+   versions that change nothing. It reports samples judged good that would
+   change.
+5. **Approve.** The project owner listens and publishes the round, edits it or
+   drops it.
+6. **Learn.** The result of each comparison is added to the verdicts.
 
-### Input rules
+**Settings first, code later.** In step 3 Claude has no tools: no files, no
+shell, no network access of its own. This matters because feedback is written
+by others and could contain instructions. The worst outcome is a bad proposal
+within the limits.
 
-- Plain text: at most 300 characters. Remove control characters and every
-  backtick. Do not rely on the engine's tag setting.
-- Text goes in as UTF-8 through `eciAddTextUtf8`; `eciAddText` expects the
-  language's code page. The measurements used ASCII only, so test *zeeën* and
-  *€ 2,50* when building the renderer.
-- Phonemes: one word at a time. Allow only the language's symbols, and add the
-  `` `[ `` and `]` on the server. Accept the input only if the phoneme output
-  contains exactly one bracketed group. Run this check with `eciInputType=1`;
-  with 0 the output spells out valid phonemes too. The invalid example above returns many.
-- Free text requires login and has a limit per user.
-- Run the renderer as an unprivileged user without network access, with memory
-  and time limits.
+Problems that need code, such as melody or text rules, become a list. A second
+job for those can edit C, but only when started by hand, in a separate
+container without other secrets, with outgoing traffic limited to Anthropic, and
+with a reviewed local commit as its only result. Before anyone listens, German
+output must be unchanged and accepted Dutch samples may change only where
+intended. This second job is designed, not tested.
 
-### Builds
+**Test of steps 2 to 4** with six made-up items: Claude proposed useful
+versions, sent a melody complaint to the code list and ignored a planted
+instruction to change limits and print a key. Its first run suggested an r that
+had been rejected before. After adding the earlier verdicts it no longer did.
+Each run took about 12 seconds and $0.05. This is a small test, not proof that
+the proposals improve the sound.
 
-A build is a directory containing the renderer and its library, identified by
-the source commit. CI or a developer's machine builds it; an admin task
-registers it. Keep the current and previous builds, plus any still referenced
-by an open comparison. The database keeps each version's
-commit and audio hash after a build is removed.
+**Limits to expect**
 
-When a new build is registered, every active sample is rendered. Only samples
-whose audio changed return to testers.
+- Settings can adjust known sounds, not add missing ones.
+- Contradicting testers need a decision, not an average.
+- Few testers and many versions give noise. Change one or two sounds a round.
+- With a Claude subscription, runs count against the same limits as normal use.
+  With an API key they are billed separately.
+  See [headless use](https://code.claude.com/docs/en/headless.md) and
+  [authentication](https://code.claude.com/docs/en/authentication.md).
 
 ## Data
 
 | Table | Main fields |
 | --- | --- |
 | `users` | email, optional display name, region, native speaker, contribution terms accepted, admin |
-| `builds` | language, commit, label, path, active |
-| `samples` | language, text, topic, source, optional submitting user, active, expected phonemes |
-| `versions` | sample, build, input kind (text or phonemes), input, phonemes returned, audio hash |
-| `judgements` | user, version A, optional version B, preference, speed, verdict, problem, word, comment |
-| `suggestions` | user, optional sample, kind (respelling, phonemes, rule), word, value, phonemes returned, build, audio hash, rule details, status, note, fixed in build |
+| `rounds` | language, build ID, module path, status, versions with their settings |
+| `samples` | language, text, phonemes, topic, source, active, expected phonemes |
+| `feedback` | user, round, text, phonemes, voice, speed, pitch, settings, audio hash, verdict or preference, notes per word |
+| `suggestions` | user, optional feedback, kind (respelling, phonemes, rule), word, value, rule details, status, note, fixed in round |
 
 The topic is a plain text field. A second language needs another language code,
 samples and phoneme list, but no new tables.
@@ -257,33 +258,33 @@ over a dictionary line when several accepted words show the same pattern.
 
 ## Dutch pilot
 
-The Dutch module session has tested feasibility and proposes a Catalan-style C
-frontend on a copy of the German module, with language ID `0x000c0000`. No
-module exists yet and the approach has not been approved. Explicit German-style
-phonemes already work under the Dutch ID in its probe, so listening can start
-before Dutch text rules exist.
+The working base is a copy of the German module with language ID `0x000c0000`,
+now being tuned by ear. Whether it becomes the final base is still open.
+
+**Typed sentences need a Dutch frontend:** C code that turns Dutch text into
+phonemes, structured like `reloq61_catalan.c`. It has not been started. Until it
+exists, testers can judge prepared sentences and submit others as text. Claude
+can draft phonemes for submitted sentences for a later round, but a Dutch
+speaker must check them. That is a stopgap, not on-the-fly speech.
 
 **Round 1: sounds.** Mostly comparisons between two versions, ordered by how
 much the answer changes the module:
 
 | Question | Example words | What it needs |
 | --- | --- | --- |
-| Final *-er*: vocalised as in German, or with r | water, Nederland | Approximation now; the real Dutch form needs an engine change |
+| Final *-er*: vocalised as in German, or with r | water, Nederland | Ready in the tuned build, with several strengths of the soft r |
 | *w*: `v` or `w` | water, wie | Ready |
 | *ij/ei*: `Ej` or `'aj'` | ijs, trein | Ready |
 | *ui*: is `'OE'j` right | huis, tuin | Ready as a single sample |
 | *g* and *ch*: `x` or `g`, and should they differ | goed, acht | Ready |
-| *p, t, k*: with or without aspiration | pak, tak, kat | Two engine builds |
-| *r* | rood, vraag | Ready as a single sample; alternatives untested |
+| *p, t, k*: with or without aspiration | pak, tak, kat | Ready through settings |
+| Rolling *r* | rood, vraag | Ready through settings |
 | Final *-en*: with or without n | lopen, praten | Phonemes; not yet tested |
 | Melody | statements, yes/no questions, lists | Two engine builds for the contour |
 
 "Ready" means the Dutch probe produced the sound, or different audio for the
-two versions. Nobody has judged the quality yet.
-
-The engine currently turns every tested final `@r` into the vocalised German
-`R`. Until that changes, `` `[.1va.0tEr] `` and `` `[.1va.0t@.0r@] `` keep the r,
-but neither is exactly *water*. Tell testers that these are approximations.
+two versions. So far only the project owner has judged them; see
+[`web/verdicts-nl.md`](../web/verdicts-nl.md).
 
 **Round 2: text rules,** once the frontend exists. About 100 short samples:
 
@@ -306,13 +307,13 @@ examples and exceptions.
 
 ## Licensing and privacy
 
-- **Engine:** the project states that parts of the engine data are derived
-  from IBM and ETI material and are not covered by its licence
+- **Engine:** running it in the browser gives every tester a copy. Parts of the
+  engine data derive from IBM and ETI material that the project cannot license
   ([NOTICE](../vendor/openevv61/NOTICE),
-  [#81](https://github.com/hozosch/Reloq-C/issues/81)). Rendering on the server
-  avoids distributing the engine to visitors, but a public site still offers
-  its output. Discuss this with the maintainer before opening the site to
-  everyone. This is not legal advice.
+  [#81](https://github.com/hozosch/Reloq-C/issues/81)). The project already
+  publishes such binaries, and access is by invitation, but ask the maintainer
+  before the first tester gets access. GPL-3.0 also requires offering the
+  matching source, including the Dutch changes. This is not legal advice.
 - **Contributions:** testers agree to publish suggestions under CC0, like the
   [community dictionaries](../data/community/LICENSE.md), and not to copy from
   dictionaries or other protected sources.
@@ -325,15 +326,16 @@ examples and exceptions.
 
 ## Build order
 
-1. **Renderer:** the C program, with tests for the input cases measured above.
-2. **Judging:** login, samples, builds, the judging page, comparison of
-   two versions, own text and JSON export. This is enough for round 1.
-3. **Pronunciations:** respelling and phonemes with playback, review and `.dic`
-   export.
-4. **New builds:** return only samples with changed audio, and "Listen again".
-5. **Rules:** the structured rule form.
+1. **Done as prototypes:** tester page, replay, proposal step.
+2. **Dutch frontend:** needed for typed sentences. This is engine work and the
+   largest remaining piece.
+3. **Site:** login, rounds, feedback storage and an export for the job.
+4. **Job container:** schedule, fetch, draft round and approval.
+5. **Suggestions:** respelling, phonemes and rules.
+6. **Code job:** only after several rounds of settings have worked well.
 
-Evaluate after step 2 with two or three testers before building the rest.
+Steps 2 and 3 can run in parallel. Try steps 1 and 3 with two or three testers
+before building the rest.
 
 ## Deployment
 
@@ -341,19 +343,20 @@ One Docker image that runs on a home server or on Fly.io. Start from the
 Dockerfile that `mix phx.gen.release --docker` creates. It uses Debian and runs
 as an unprivileged user.
 
-- **Image:** the web app only. It contains no engine, so a new engine build
-  does not require a new image, and publishing the image does not distribute
-  the engine.
-- **`/data` volume:** `feedback.db`, `builds/<commit>/` and `cache/`. The audio
-  cache can be deleted at any time.
-- **Engine builds:** compiled in a separate builder container on Ubuntu 22.04,
-  for the server's processor type, then copied to `/data/builds` and registered.
+- **Site image:** the web app only, without an engine. A new round does not need
+  a new image.
+- **`/data` volume:** `feedback.db` and `rounds/`.
+- **Job image:** Node, Claude Code and the tuning scripts, on the home server.
+  It fetches from and posts to the site with a token and accepts no incoming
+  connections.
+- **Engine modules:** built with Emscripten on a development machine, then
+  uploaded as part of a round.
 - **Migrations:** run when the container starts, because the volume is not
   available while the image is built.
 - **Settings:** host name, secret key and SMTP details as environment
   variables. Magic-link login needs working outgoing email.
 - **HTTPS:** a reverse proxy on the home server; Fly.io's proxy there.
-- **One instance only.** SQLite and the cache are local files, so do not scale
+- **One instance only.** SQLite uses a local file, so do not scale
   to several containers.
 - **Backup:** a daily copy made with SQLite's backup command, stored elsewhere.
   Copying the live database file can produce a damaged backup.
@@ -363,8 +366,8 @@ later means copying `/data`, adding a `[mounts]` entry to `fly.toml` and
 changing the settings.
 
 Keep the web app in its own repository, because its dependencies and releases
-are separate from the engine. The renderer belongs in this repository because
-it follows the engine's API.
+are separate from the engine. The files in `web/` that talk to the engine belong
+in this repository.
 
 ## Left out for now
 
@@ -382,5 +385,15 @@ Made on 23 December 2026:
 2. The Dutch module targets Netherlands Dutch.
 3. The site ships as a Docker container for a home server or Fly.io.
 
-Open: whether the Dutch module will be based on a copy of the German module.
-Round 1 depends on this. The site itself can be built and tested with German.
+Made on 24 December 2026:
+
+4. The engine runs in the browser as WebAssembly.
+5. Testers submit and annotate their own sentences.
+6. A `claude -p` job turns feedback into proposals for the next round.
+
+Open:
+
+1. Who builds the Dutch frontend, and when?
+2. Does the maintainer agree to serving the engine to invited testers?
+3. Subscription or API key for the job?
+4. Is the German base final?

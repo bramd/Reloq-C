@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="nl">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Nederlands beoordelen - ReLoq C</title>
+<style>
+body{font:1.1rem/1.5 system-ui;max-width:42rem;margin:2rem auto;padding:0 1rem;color-scheme:light dark}
+label{display:block;margin-top:.8rem}fieldset{margin-top:1rem}fieldset label{margin-top:.2rem}
+textarea,select,input[type=range],input[type=text]{width:100%;box-sizing:border-box;font:inherit}
+button{font:inherit;margin:.6rem .4rem .2rem 0}
+</style>
+<h1>Nederlands beoordelen</h1>
+<p>Proefversie. Kies of schrijf een zin, luister, en geef aan wat er niet goed klinkt.</p>
+
+<form id="speak">
+  <h2>Zin</h2>
+  <label for="sample">Voorbeeldzin</label>
+  <select id="sample"></select>
+  <label for="text">Tekst</label>
+  <textarea id="text" rows="3" maxlength="300" required aria-describedby="text-help"></textarea>
+  <p id="text-help">Een eigen zin wordt nu nog met Duitse leesregels gelezen. De voorbeeldzinnen hebben Nederlandse klanken.</p>
+  <details><summary>Klankcodes (gevorderd)</summary>
+    <label for="phonemes">Klankcodes voor deze tekst, een groep per woord</label>
+    <input type="text" id="phonemes" autocomplete="off" spellcheck="false">
+  </details>
+  <label for="variant">Versie</label>
+  <select id="variant"></select>
+  <label for="voice">Stem</label>
+  <select id="voice"></select>
+  <label for="speed">Snelheid</label>
+  <input type="range" id="speed" min="0" max="150">
+  <label for="pitch">Toonhoogte</label>
+  <input type="range" id="pitch" min="0" max="100">
+  <button>Luister</button> <button type="button" id="stop">Stop</button>
+</form>
+<p id="status" role="status"></p>
+
+<form id="judge" hidden>
+  <h2>Oordeel</h2>
+  <p>Over: <q id="judged"></q></p>
+  <fieldset><legend>Hoe klinkt dit?</legend>
+    <label><input type="radio" name="verdict" value="good" required> Goed</label>
+    <label><input type="radio" name="verdict" value="off"> Verstaanbaar, maar niet goed</label>
+    <label><input type="radio" name="verdict" value="wrong"> Fout</label>
+  </fieldset>
+  <fieldset><legend>Opmerking bij een woord (mag je overslaan)</legend>
+    <label for="word">Woord</label><select id="word"></select>
+    <button type="button" id="play-word">Speel dit woord</button>
+    <label for="problem">Wat klopt er niet?</label>
+    <select id="problem">
+      <option value="sound">Een klank</option><option value="length">Te lang of te kort</option>
+      <option value="stress">De klemtoon</option><option value="melody">De melodie</option>
+      <option value="reading">Verkeerd gelezen, zoals een getal of afkorting</option><option value="other">Iets anders</option>
+    </select>
+    <label for="comment">Toelichting</label><input type="text" id="comment" maxlength="500">
+    <button type="button" id="add">Voeg opmerking toe</button>
+    <ul id="notes"></ul>
+  </fieldset>
+  <button>Bewaar oordeel</button>
+</form>
+
+<h2 id="saved-title" tabindex="-1">Bewaarde oordelen: <span id="count">0</span></h2>
+<p>Je oordelen blijven in deze browser staan tot je ze wist. Er wordt niets verstuurd.</p>
+<button type="button" id="download">Download als bestand</button>
+<button type="button" id="clear">Wis alles</button>
+
+<script type="module">
+const $ = id => document.getElementById(id), RATE = 11025, NL = 0xc0000, MODULE = 'nl';
+const SAMPLES = [
+  ['De zon schijnt vandaag in Nederland.', "`[.0d@] `[.1zOn] `[.1sxEjnt] `[.0vAn.1dax] `[.0In] `[.1ne.0d@r.2lAnt]."],
+  ['Het huis van de buren is nieuw.', "`[.0h@t] `[.1h'OE'js] `[.0vAn] `[.0d@] `[.1by.0r@n] `[.0Is] `[.1niw]."],
+  ['Mijn vrouw leest graag een leuk boek.', "`[.0mEjn] `[.1vr'aw'] `[.1lest] `[.1xrax] `[.0@n] `[.1l'oe'k] `[.1buk]."],
+  ['Kan je mij helpen?', "`[.0kAn] `[.0j@] `[.0mEj] `[.1hEl.0p@n]?"],
+  ['later, water, boer, woorden, later is.', "`[.1la.0t@r], `[.1va.0t@r], `[.1bur], `[.1wor.0d@n], `[.1la.0t@r] `[.0Is]."],
+];
+const VARIANTS = [['Standaard', {}], ['Zachte r: zonder tik', {NL_RDIP: 0}], ['Zachte r: sterker', {NL_RDIP: 16}]];
+const VOICES = ['Reed', 'Shelly', 'Bobby', 'Rocko', 'Glen', 'Sandy', 'Grandma', 'Grandpa'];
+const options = (select, names) => select.replaceChildren(...names.map((n, i) => new Option(n, i)));
+const say = text => { $('status').textContent = text; };
+
+const worker = new Worker('feedback-worker.js', {type: 'module'}), waiting = new Map; let calls = 0;
+worker.onmessage = ({data}) => { const {resolve, reject} = waiting.get(data.id); waiting.delete(data.id); data.error ? reject(new Error(data.error)) : resolve(data.result); };
+worker.onerror = () => { for (const {reject} of waiting.values()) reject(new Error('De spraak kon niet worden geladen.')); waiting.clear(); };
+const engine = (call, ...args) => new Promise((resolve, reject) => { waiting.set(++calls, {resolve, reject}); worker.postMessage({id: calls, module: MODULE, call, args}); });
+
+let ctx, node, last, notes = [], saved = JSON.parse(localStorage.getItem('reloq-feedback') ?? '[]');
+const stop = () => { node?.stop(); node = null; };
+function play(audio, from = 0, to = audio.length) {
+  ctx ??= new AudioContext; ctx.resume(); stop();
+  const buffer = ctx.createBuffer(1, Math.max(1, to - from), RATE), out = buffer.getChannelData(0);
+  for (let i = from; i < to; i++) out[i - from] = audio[i] / 32768;
+  node = ctx.createBufferSource(); node.buffer = buffer; node.connect(ctx.destination); node.start();
+}
+async function presets() {
+  const voice = +$('voice').value + 1;
+  [$('speed').value, $('pitch').value] = await Promise.all([engine('preset', NL, voice, 6), engine('preset', NL, voice, 2)]);
+}
+function choose() { [$('text').value, $('phonemes').value] = SAMPLES[$('sample').value]; }
+function showNotes() {
+  $('notes').replaceChildren(...notes.map((n, i) => {
+    const li = document.createElement('li'), b = document.createElement('button'), kind = [...$('problem').options].find(o => o.value === n.problem).text;
+    li.append(`${n.word}: ${kind}${n.comment ? `. ${n.comment}` : ''} `);
+    b.type = 'button'; b.textContent = `Verwijder opmerking bij ${n.word}`;
+    b.onclick = () => { notes.splice(i, 1); showNotes(); $('word').focus(); };
+    li.append(b); return li;
+  }));
+}
+function store() { localStorage.setItem('reloq-feedback', JSON.stringify(saved)); $('count').textContent = saved.length; }
+
+options($('sample'), SAMPLES.map(s => s[0])); options($('variant'), VARIANTS.map(v => v[0])); options($('voice'), VOICES);
+choose(); store();
+const build = await (await fetch(`reloq-${MODULE}.json`)).json();
+presets().catch(e => say(e.message));
+$('sample').onchange = choose;
+$('voice').onchange = () => presets().catch(e => say(e.message));
+// Codes belong to the text they were written for.
+$('text').oninput = () => { $('phonemes').value = ''; };
+$('stop').onclick = stop;
+
+$('speak').onsubmit = async event => {
+  event.preventDefault();
+  // Created here because browsers only allow sound that starts from a click or key press.
+  ctx ??= new AudioContext; ctx.resume();
+  const item = {module: MODULE, build, lang: NL, text: $('text').value.trim(), phonemes: $('phonemes').value.trim(),
+    variant: VARIANTS[$('variant').value][0], knobs: VARIANTS[$('variant').value][1],
+    voice: +$('voice').value + 1, speed: +$('speed').value, pitch: +$('pitch').value};
+  // Plain text never carries engine codes, whatever the tester types.
+  item.text = item.text.replaceAll('`', "'");
+  say('Even wachten');
+  try {
+    const {audio, marks, spoken, sha256} = await engine('render', item);
+    if (!last || last.item.sha256 !== sha256 || last.item.text !== item.text) { notes = []; showNotes(); $('judge').reset(); }
+    const words = item.text.split(/\s+/);
+    last = {audio, marks, item: {...item, spoken, sha256}, words: words.length === marks.length ? words : marks.map((_, i) => `Woord ${i + 1}`)};
+    options($('word'), last.words); $('judged').textContent = `${item.text} (${item.variant})`; $('judge').hidden = false;
+    say(''); play(audio);
+  } catch (e) { say(e.message); }
+};
+$('play-word').onclick = () => { const i = +$('word').value; play(last.audio, last.marks[i], last.marks[i + 1] ?? last.audio.length); };
+$('add').onclick = () => {
+  const i = +$('word').value;
+  notes.push({index: i, word: last.words[i], problem: $('problem').value, comment: $('comment').value.trim()});
+  $('comment').value = ''; showNotes(); say('Opmerking toegevoegd');
+};
+$('judge').onsubmit = event => {
+  event.preventDefault(); stop();
+  saved.push({...last.item, verdict: new FormData(event.target).get('verdict'), notes, at: new Date().toISOString()});
+  notes = []; last = null; store(); showNotes(); $('judge').reset(); $('judge').hidden = true; say(''); $('saved-title').focus();
+};
+$('download').onclick = () => {
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(saved, null, 1)], {type: 'application/json'}));
+  a.download = 'feedback.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+};
+let sure = false;
+$('clear').onclick = () => {
+  if (!sure) { sure = true; $('clear').textContent = 'Druk nog eens om alles te wissen'; return; }
+  sure = false; $('clear').textContent = 'Wis alles'; saved = []; store(); say('Alles gewist');
+};
+</script>
+</html>

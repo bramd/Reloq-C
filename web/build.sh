@@ -29,5 +29,7 @@ emcc -Oz -msimd128 -sSUPPORT_LONGJMP=wasm -Iinclude web/reloq_web.c "$build/lang
   -sALLOW_MEMORY_GROWTH=1 -sINITIAL_MEMORY=67108864 -sSTACK_SIZE=2097152 \
   -sEXPORTED_RUNTIME_METHODS=ccall,HEAPU8,HEAP16 -sINCOMING_MODULE_JS_API=onPcm,locateFile,wasmBinary \
   -sEMULATE_FUNCTION_POINTER_CASTS=1 -sBINARYEN_EXTRA_PASSES=--pass-arg=max-func-params@32
-cp web/index.html web/worker.js "$out/"
+cp web/*.html web/*.mjs web/*worker.js "$out/"
+# Feedback has to name the exact build. Set BUILD_ID when the tree is not a clean checkout.
+echo "\"${BUILD_ID:-$(git describe --always --dirty)}\"" > "$out/reloq-$name.json"
 ls -l "$out"

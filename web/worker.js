@@ -8,7 +8,7 @@ onmessage = async ({data: d}) => {
       postMessage({loaded: performance.now() - t0});
     }
     const start = globalThis.start = performance.now();
-    const ok = mod.ccall('speak', 'number', ['number','number','number','number','string'], [d.lang, d.rate, d.voice, d.speed ?? -1, d.text]);
+    const ok = mod.ccall('speak', 'number', [...Array(7).fill('number'), 'string'], [d.lang, d.rate, d.voice, d.speed ?? -1, -1, 0, 0, d.text]);
     postMessage({done: ok, ms: performance.now() - start, heap: mod.HEAPU8.length});
   } catch (e) { postMessage({error: String(e.stack || e)}); }
 };
