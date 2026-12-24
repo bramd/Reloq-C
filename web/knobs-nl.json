@@ -1,5 +1,5 @@
 {
- "NL_RDIP": [0, 24, 8, "soft r at the end of a syllable: depth of one short dip in loudness; 0 is none"],
+ "NL_RDIP": [0, 24, 0, "soft r at the end of a syllable: depth of one short dip in loudness; 0 is none"],
  "NL_R3": [1700, 2700, 2300, "soft r after a full vowel: third formant in Hz; lower sounds more English"],
  "NL_ER3": [1700, 2700, 2300, "soft r in unstressed -er: third formant in Hz; lower sounds more English"],
  "NL_ERLEN": [100, 180, 135, "unstressed -er: length in percent"],

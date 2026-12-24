@@ -11,6 +11,10 @@ button{font:inherit;margin:.6rem .4rem .2rem 0}
 </style>
 <h1>Nederlands beoordelen</h1>
 <p>Proefversie. Kies of schrijf een zin, luister, en geef aan wat er niet goed klinkt.</p>
+<h2>Over deze stem</h2>
+<p>De spraak draait in je browser. ReLoq C is openbaar en vrij te downloaden, maar een deel van de stemgegevens is afgeleid
+van Eloquence van IBM en ETI. Het project heeft daar geen licentie voor. Gebruik de stem hier alleen om te testen.
+<a href="https://github.com/hozosch/Reloq-C/blob/main/vendor/openevv61/NOTICE" hreflang="en">Herkomst van de gegevens (Engels)</a></p>
 
 <form id="speak">
   <h2>Zin</h2>
@@ -18,9 +22,9 @@ button{font:inherit;margin:.6rem .4rem .2rem 0}
   <select id="sample"></select>
   <label for="text">Tekst</label>
   <textarea id="text" rows="3" maxlength="300" required aria-describedby="text-help"></textarea>
-  <p id="text-help">Een eigen zin wordt nu nog met Duitse leesregels gelezen. De voorbeeldzinnen hebben Nederlandse klanken.</p>
+  <p id="text-help">Hoogstens 300 tekens. Schrijf gewoon Nederlands, ook met getallen of afkortingen.</p>
   <details><summary>Klankcodes (gevorderd)</summary>
-    <label for="phonemes">Klankcodes voor deze tekst, een groep per woord</label>
+    <label for="phonemes">Klankcodes in plaats van de tekst, een groep per woord. Leeg is automatisch.</label>
     <input type="text" id="phonemes" autocomplete="off" spellcheck="false">
   </details>
   <label for="variant">Versie</label>
@@ -67,13 +71,11 @@ button{font:inherit;margin:.6rem .4rem .2rem 0}
 <script type="module">
 const $ = id => document.getElementById(id), RATE = 11025, NL = 0xc0000, MODULE = 'nl';
 const SAMPLES = [
-  ['De zon schijnt vandaag in Nederland.', "`[.0d@] `[.1zOn] `[.1sxEjnt] `[.0vAn.1dax] `[.0In] `[.1ne.0d@r.2lAnt]."],
-  ['Het huis van de buren is nieuw.', "`[.0h@t] `[.1h'OE'js] `[.0vAn] `[.0d@] `[.1by.0r@n] `[.0Is] `[.1niw]."],
-  ['Mijn vrouw leest graag een leuk boek.', "`[.0mEjn] `[.1vr'aw'] `[.1lest] `[.1xrax] `[.0@n] `[.1l'oe'k] `[.1buk]."],
-  ['Kan je mij helpen?', "`[.0kAn] `[.0j@] `[.0mEj] `[.1hEl.0p@n]?"],
-  ['later, water, boer, woorden, later is.', "`[.1la.0t@r], `[.1va.0t@r], `[.1bur], `[.1wor.0d@n], `[.1la.0t@r] `[.0Is]."],
+  'De zon schijnt vandaag in Nederland.', 'Het huis van de buren is nieuw.', 'Mijn vrouw leest graag een leuk boek.', 'Kan je mij helpen?',
+  'Later is er water voor de boer, met mooie woorden.', 'Het is 14:30 uur op 24 december 2026. Een kaartje kost €12,50.',
+  'Je hebt 3 nieuwe berichten. Druk op Enter om de e-mail te openen.', 'De verantwoordelijkheid ligt bij de verzekeringsmaatschappij.',
 ];
-const VARIANTS = [['Standaard', {}], ['Zachte r: zonder tik', {NL_RDIP: 0}], ['Zachte r: sterker', {NL_RDIP: 16}]];
+const VARIANTS = [['Standaard', {}], ['Zachte r: lichte tik', {NL_RDIP: 8}], ['Zachte r: sterke tik', {NL_RDIP: 16}]];
 const VOICES = ['Reed', 'Shelly', 'Bobby', 'Rocko', 'Glen', 'Sandy', 'Grandma', 'Grandpa'];
 const options = (select, names) => select.replaceChildren(...names.map((n, i) => new Option(n, i)));
 const say = text => { $('status').textContent = text; };
@@ -95,7 +97,7 @@ async function presets() {
   const voice = +$('voice').value + 1;
   [$('speed').value, $('pitch').value] = await Promise.all([engine('preset', NL, voice, 6), engine('preset', NL, voice, 2)]);
 }
-function choose() { [$('text').value, $('phonemes').value] = SAMPLES[$('sample').value]; }
+function choose() { $('text').value = SAMPLES[$('sample').value]; $('phonemes').value = ''; }
 function showNotes() {
   $('notes').replaceChildren(...notes.map((n, i) => {
     const li = document.createElement('li'), b = document.createElement('button'), kind = [...$('problem').options].find(o => o.value === n.problem).text;
@@ -107,7 +109,7 @@ function showNotes() {
 }
 function store() { localStorage.setItem('reloq-feedback', JSON.stringify(saved)); $('count').textContent = saved.length; }
 
-options($('sample'), SAMPLES.map(s => s[0])); options($('variant'), VARIANTS.map(v => v[0])); options($('voice'), VOICES);
+options($('sample'), SAMPLES); options($('variant'), VARIANTS.map(v => v[0])); options($('voice'), VOICES);
 choose(); store();
 const build = await (await fetch(`reloq-${MODULE}.json`)).json();
 presets().catch(e => say(e.message));

@@ -57,9 +57,8 @@ This part works in the prototype:
    words.
 5. Save.
 
-**Dutch text is not ready for this.** There is no Dutch text analysis yet, so
-typed sentences are read with German rules: "Mijn vrouw" becomes `mIjn vruf`.
-Only sentences with hand-written phonemes sound Dutch. See "Dutch pilot".
+Typed Dutch goes through the first version of the Dutch text rules. See "Dutch
+pilot" for what they cover.
 
 ### 3. Suggest a pronunciation
 
@@ -161,8 +160,8 @@ tested the tuned Dutch build (round six) as well:
 | Position of each word | available, and the audio stays bit for bit the same |
 | Module with Dutch, German and English | 37 MB, 7.2 MB with Brotli |
 
-Safari, iPhone and Android are untested. Check these before inviting testers,
-since many will use a phone.
+The site supports current desktop versions of Chrome, Edge and Firefox. Safari,
+phones and other limited browsers are out of scope for now.
 
 Rules found by testing the engine:
 
@@ -220,8 +219,9 @@ the proposals improve the sound.
 - Settings can adjust known sounds, not add missing ones.
 - Contradicting testers need a decision, not an average.
 - Few testers and many versions give noise. Change one or two sounds a round.
-- With a Claude subscription, runs count against the same limits as normal use.
-  With an API key they are billed separately.
+- The job uses a Claude subscription, so runs count against the same limits as
+  normal use. Create a token with `claude setup-token` and leave
+  `ANTHROPIC_API_KEY` unset in the container, because a key takes precedence.
   See [headless use](https://code.claude.com/docs/en/headless.md) and
   [authentication](https://code.claude.com/docs/en/authentication.md).
 
@@ -258,14 +258,15 @@ over a dictionary line when several accepted words show the same pattern.
 
 ## Dutch pilot
 
-The working base is a copy of the German module with language ID `0x000c0000`,
-now being tuned by ear. Whether it becomes the final base is still open.
+The base is a copy of the German module with language ID `0x000c0000`, tuned by
+ear. The Dutch module session has also written a first version of the text
+rules (`reloq61_dutch_text.c`). By its own measurement against Wiktionary, 98.5%
+of words are right when weighted by use, and 64.7% of the whole dictionary.
 
-**Typed sentences need a Dutch frontend:** C code that turns Dutch text into
-phonemes, structured like `reloq61_catalan.c`. It has not been started. Until it
-exists, testers can judge prepared sentences and submit others as text. Claude
-can draft phonemes for submitted sentences for a later round, but a Dutch
-speaker must check them. That is a stopgap, not on-the-fly speech.
+It covers common words and compounds, stress, final devoicing, numbers, years,
+times, euro amounts and some abbreviations. It does not yet cover dates such as
+24-12-2026, units, telephone numbers, most English words, emoji and symbol
+names, user dictionaries, or words such as *voorkomen* with two pronunciations.
 
 **Round 1: sounds.** Mostly comparisons between two versions, ordered by how
 much the answer changes the module:
@@ -286,7 +287,7 @@ much the answer changes the module:
 two versions. So far only the project owner has judged them; see
 [`web/verdicts-nl.md`](../web/verdicts-nl.md).
 
-**Round 2: text rules,** once the frontend exists. About 100 short samples:
+**Round 2: text rules.** About 100 short samples:
 
 | Topic | Examples |
 | --- | --- |
@@ -311,9 +312,10 @@ examples and exceptions.
   engine data derive from IBM and ETI material that the project cannot license
   ([NOTICE](../vendor/openevv61/NOTICE),
   [#81](https://github.com/hozosch/Reloq-C/issues/81)). The project already
-  publishes such binaries, and access is by invitation, but ask the maintainer
-  before the first tester gets access. GPL-3.0 also requires offering the
-  matching source, including the Dutch changes. This is not legal advice.
+  distributes this publicly, so the owner of this site accepts it and tells
+  testers where the data comes from. The page shows that notice.
+- **Source:** GPL-3.0 requires offering the matching source to testers,
+  including the Dutch changes. Link it before inviting anyone.
 - **Contributions:** testers agree to publish suggestions under CC0, like the
   [community dictionaries](../data/community/LICENSE.md), and not to copy from
   dictionaries or other protected sources.
@@ -327,15 +329,14 @@ examples and exceptions.
 ## Build order
 
 1. **Done as prototypes:** tester page, replay, proposal step.
-2. **Dutch frontend:** needed for typed sentences. This is engine work and the
-   largest remaining piece.
+2. **First version done** by the Dutch module session: text rules for typed
+   sentences.
 3. **Site:** login, rounds, feedback storage and an export for the job.
 4. **Job container:** schedule, fetch, draft round and approval.
 5. **Suggestions:** respelling, phonemes and rules.
 6. **Code job:** only after several rounds of settings have worked well.
 
-Steps 2 and 3 can run in parallel. Try steps 1 and 3 with two or three testers
-before building the rest.
+Next is step 3. Try it with two or three testers before building the rest.
 
 ## Deployment
 
@@ -390,10 +391,7 @@ Made on 24 December 2026:
 4. The engine runs in the browser as WebAssembly.
 5. Testers submit and annotate their own sentences.
 6. A `claude -p` job turns feedback into proposals for the next round.
-
-Open:
-
-1. Who builds the Dutch frontend, and when?
-2. Does the maintainer agree to serving the engine to invited testers?
-3. Subscription or API key for the job?
-4. Is the German base final?
+7. Testers get a notice about the data source.
+8. The tuning job uses a Claude subscription.
+9. Safari, phones and other limited browsers are out of scope for now.
+10. German stays the base for now.

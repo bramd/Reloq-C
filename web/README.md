@@ -50,7 +50,7 @@ The row with dictionaries removed was a one-off link; `build.sh` does not do thi
 Needs a source tree with the Dutch probe patch. Design:
 [LANGUAGE-FEEDBACK-WEB.md](../docs/LANGUAGE-FEEDBACK-WEB.md).
 
-    BUILD_ID=dutch-round6 bash web/build.sh nl "nlnl61 dede61 enus61"
+    BUILD_ID=dutch-text1 bash web/build.sh nl "nlnl61 dede61 enus61"
     python3 -m http.server -d web/dist 8765     # open /feedback.html
     cd web/dist
     node replay.mjs feedback.json replayed      # same audio as the tester heard
