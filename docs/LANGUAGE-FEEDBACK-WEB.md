@@ -319,6 +319,9 @@ examples and exceptions.
 - **Contributions:** testers agree to publish suggestions under CC0, like the
   [community dictionaries](../data/community/LICENSE.md), and not to copy from
   dictionaries or other protected sources.
+- **Dutch exception words:** the Dutch module session wrote many of these by hand
+  with Wiktionary's pronunciation in view; no list was generated from it. Decide
+  whether that is acceptable before publishing the module.
 - **Seed data:** [WikiPron](https://github.com/CUNY-CL/wikipron) has Dutch
   pronunciations from Wiktionary, whose data has separate licence terms. Check
   these before using it for anything that ships.
