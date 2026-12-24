@@ -62,6 +62,8 @@ base commit into the source of this build:
 
 The step that asks `claude -p` for the next round is `job/job.mjs` in the site's
 repository. It needs `knobs-nl.json`, the settings with their limits.
+`knobs-nl-more.json` holds settings for sounds nobody has complained about yet. Move
+one to `knobs-nl.json`, here and on the job's machine, when that changes.
 Feedback stays in the tester's browser until downloaded.
 
 ## What the port needed
