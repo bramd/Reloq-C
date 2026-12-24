@@ -57,6 +57,11 @@ Needs a source tree with the Dutch probe patch. Design:
     node tune.mjs replayed ../knobs-nl.json ../verdicts-nl.md next
     node ../test_tune.mjs
 
+Pack a build as a round for the feedback site. The patch must turn the public
+base commit into the source of this build:
+
+    node web/make-round.mjs web/dist web/round-nl.json changes.patch BASE_COMMIT nl-1
+
 `tune.mjs` calls `claude -p` without tools, by default with at most $1 per run
 (`TUNE_BUDGET`). It writes `next/round.json` and changes nothing else.
 Feedback stays in the tester's browser until downloaded.

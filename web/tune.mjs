@@ -32,8 +32,9 @@ async function main([replayed, knobFile, verdictFile, out]) {
   const all = JSON.parse(readFileSync(`${replayed}/report.json`, 'utf8')), knobs = JSON.parse(readFileSync(knobFile, 'utf8'));
   // Feedback about audio this build no longer makes would tune the wrong sound.
   const items = all.filter(item => item.sameAudio);
-  if (!items.some(item => item.verdict !== 'good')) return console.log('Nothing to tune.');
-  const feedback = items.map(({id, text, spoken, knobs, speed, verdict, notes}) => ({id, text, spoken, knobs, speed, verdict, notes}));
+  const fine = ['good', 'preferred'];
+  if (!items.some(item => !fine.includes(item.verdict))) return console.log('Nothing to tune.');
+  const feedback = items.map(({id, tester, region, judgement, compared, text, spoken, knobs, speed, verdict, notes}) => ({id, tester, region, judgement, compared, text, spoken, knobs, speed, verdict, notes}));
   const prompt = `You tune a formant speech synthesizer for Netherlands Dutch from listener feedback. You cannot hear audio.
 Propose at most three variants for the next blind listening round. Each changes one to four settings, aims at one complaint and stays small.
 Offer different strengths or explanations for the main complaint instead of one guess. Leave sounds that listeners call good alone.
@@ -47,6 +48,7 @@ Settings as name: [lowest, highest, default, meaning]
 ${JSON.stringify(knobs, null, 1)}
 
 Feedback. "knobs" are the settings heard, "spoken" is what the engine said.
+Items with the same "judgement" were compared with each other in one blind choice.
 ${JSON.stringify(feedback, null, 1)}`;
   const run = spawnSync('claude', ['-p', '--restricted', '--strict-mcp-config', '--tools', '', '--no-session-persistence', '--output-format', 'json',
     '--model', process.env.TUNE_MODEL ?? 'opus', '--max-budget-usd', process.env.TUNE_BUDGET ?? '1', '--json-schema', JSON.stringify(schema)],
@@ -62,7 +64,7 @@ ${JSON.stringify(feedback, null, 1)}`;
     const changes = [], alsoChanges = [];
     for (const item of items) {
       if (await render({...item, knobs: {...item.knobs, ...accepted}}) === item.sha256) continue;
-      (item.verdict === 'good' ? alsoChanges : changes).push(item.id);
+      (fine.includes(item.verdict) ? alsoChanges : changes).push(item.id);
     }
     if (!changes.length) { round.rejected.push({...variant, rejected: 'does not change any criticised sample'}); continue; }
     round.variants.push({...variant, knobs: accepted, changes, changes_good: alsoChanges});

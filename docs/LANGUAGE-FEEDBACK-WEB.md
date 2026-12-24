@@ -1,8 +1,8 @@
 # Language feedback site: design
 
 Status: 24 December 2026. The tester page, exact replay and the first tuning step
-exist as prototypes in [`web/`](../web/README.md). The site with accounts does not
-exist yet. First language: Dutch.
+exist in [`web/`](../web/README.md). The site has a first version in the private
+repository `reloq-feedback`. First language: Dutch.
 
 ## Goal
 
@@ -36,8 +36,8 @@ builds, not for a large anonymous crowd.
 ### 1. Judge the current round
 
 A round is a list of sentences, some with two or three versions in random
-order. The choices are "1 is better", "2 is better", "No difference" and "Both
-wrong". The page does not say what differs.
+order. The choices are "1 is better", "2 is better", "No difference" and "None is
+good". The page does not say what differs.
 
 Direct comparison is used because
 [Google's comparison of MOS and AB tests](https://research.google/pubs/mos-vs-ab-evaluating-text-to-speech-systems-reliably-using-clustered-standard-errors/)
@@ -123,7 +123,7 @@ Most testers will use a screen reader, so this is a core requirement.
 - Errors appear in a summary that receives focus, and beside the field.
 - The engine renders the chosen speed, as users will hear it, rather than the
   browser stretching the audio.
-- Interface in Dutch and English through Gettext.
+- Interface in Dutch. Add English through Gettext when a second language needs it.
 - Check with NVDA and VoiceOver before inviting testers.
 
 ## Architecture
@@ -274,7 +274,7 @@ much the answer changes the module:
 | Question | Example words | What it needs |
 | --- | --- | --- |
 | Final *-er*: vocalised as in German, or with r | water, Nederland | Ready in the tuned build, with several strengths of the soft r |
-| *w*: `v` or `w` | water, wie | Ready |
+| *w*: `v` or `w` | water, wie | Decided: `w` |
 | *ij/ei*: `Ej` or `'aj'` | ijs, trein | Ready |
 | *ui*: is `'OE'j` right | huis, tuin | Ready as a single sample |
 | *g* and *ch*: `x` or `g`, and should they differ | goed, acht | Ready |
@@ -314,8 +314,9 @@ examples and exceptions.
   [#81](https://github.com/hozosch/Reloq-C/issues/81)). The project already
   distributes this publicly, so the owner of this site accepts it and tells
   testers where the data comes from. The page shows that notice.
-- **Source:** GPL-3.0 requires offering the matching source to testers,
-  including the Dutch changes. Link it before inviting anyone.
+- **Source:** GPL-3.0 requires offering the matching source to testers.
+  `web/make-round.mjs` puts the changes and build steps in every round, and the
+  site links them.
 - **Contributions:** testers agree to publish suggestions under CC0, like the
   [community dictionaries](../data/community/LICENSE.md), and not to copy from
   dictionaries or other protected sources.
@@ -334,12 +335,13 @@ examples and exceptions.
 1. **Done as prototypes:** tester page, replay, proposal step.
 2. **First version done** by the Dutch module session: text rules for typed
    sentences.
-3. **Site:** login, rounds, feedback storage and an export for the job.
+3. **First version done:** login by invitation, blind comparisons, own sentences,
+   an owner page and an export for the job.
 4. **Job container:** schedule, fetch, draft round and approval.
 5. **Suggestions:** respelling, phonemes and rules.
 6. **Code job:** only after several rounds of settings have worked well.
 
-Next is step 3. Try it with two or three testers before building the rest.
+Try the site with two or three testers before building the rest.
 
 ## Deployment
 
@@ -398,3 +400,4 @@ Made on 24 December 2026:
 8. The tuning job uses a Claude subscription.
 9. Safari, phones and other limited browsers are out of scope for now.
 10. German stays the base for now.
+11. The Dutch *w* uses the engine's own w; *v* and *wr-* keep v.
