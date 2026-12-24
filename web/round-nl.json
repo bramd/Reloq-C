@@ -5,7 +5,7 @@
  "languages": "nlnl61 dede61 enus61",
  "variants": [
   {"name": "standaard", "knobs": {}},
-  {"name": "rustiger melodie", "knobs": {"NL_PEAK1": 112, "NL_PEAKSTEP": 6, "NL_PEAKMIN": 100, "NL_COMMAEND": 60, "NL_QEND": 155, "NL_QLOWEND": 120}}
+  {"name": "rustiger melodie", "knobs": {"NL_MELODY": 67}}
  ],
  "samples": [
   {"text": "Mijn vrouw leest graag een leuk boek.", "compare": ["standaard"]},

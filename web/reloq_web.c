@@ -34,6 +34,8 @@ EMSCRIPTEN_KEEPALIVE int speak(int lang,int rate,int voice,int speed,int pitch,i
   if(voice>0)eciCopyVoice(e,voice,0);
   if(speed>=0)eciSetVoiceParam(e,0,eciSpeed,speed);
   if(pitch>=0)eciSetVoiceParam(e,0,eciPitchBaseline,pitch);
+  const char *melody=getenv("NL_MELODY");
+  if(melody&&voice>0)eciSetVoiceParam(e,0,eciPitchFluctuation,eciGetVoiceParam(e,voice,eciPitchFluctuation)*atoi(melody)/100);
   return add(text,tags,marks)&&eciSynthesize(e)&&eciSynchronize(e);
 }
 /* What the engine makes of the text, or null. */
