@@ -1,10 +1,11 @@
 {
- "title": "Nederlands, ronde 8",
+ "title": "Nederlands, ronde 9",
  "module": "nl",
  "lang": 786432,
  "languages": "nlnl61 dede61 enus61",
  "variants": [
-  {"name": "standaard", "knobs": {}}
+  {"name": "standaard", "knobs": {}},
+  {"name": "rustiger melodie", "knobs": {"NL_PEAK1": 112, "NL_PEAKSTEP": 6, "NL_PEAKMIN": 100, "NL_COMMAEND": 60, "NL_QEND": 155, "NL_QLOWEND": 120}}
  ],
  "samples": [
   {"text": "Mijn vrouw leest graag een leuk boek.", "compare": ["standaard"]},
@@ -14,6 +15,11 @@
   {"text": "Kan je mij helpen?", "compare": ["standaard"]},
   {"text": "Om veertien uur komt ze.", "compare": ["standaard"]},
   {"text": "Je hebt 3 nieuwe berichten. Druk op Enter om de e-mail te openen.", "compare": ["standaard"]},
-  {"text": "De verantwoordelijkheid ligt bij de verzekeringsmaatschappij.", "compare": ["standaard"]}
+  {"text": "De verantwoordelijkheid ligt bij de verzekeringsmaatschappij.", "compare": ["standaard"]},
+  {"text": "Als het morgen regent, neem ik de bus naar het station.", "compare": ["standaard", "rustiger melodie"]},
+  {"text": "Ga je vanavond nog mee naar de bioscoop?", "compare": ["standaard", "rustiger melodie"]},
+  {"text": "Mijn broer heeft gisteren een nieuwe fiets gekocht.", "compare": ["standaard", "rustiger melodie"]},
+  {"text": "Zullen we eerst koffie drinken, of wil je meteen beginnen?", "compare": ["standaard", "rustiger melodie"]},
+  {"text": "De vergadering begint om tien uur, dus we hebben nog even tijd.", "compare": ["standaard", "rustiger melodie"]}
  ]
 }

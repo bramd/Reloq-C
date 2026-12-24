@@ -61,5 +61,11 @@
  "NL_W2WEAK": [90, 200, 100, "w before a weak e as in nieuwe: second formant in percent of now; low sounds like oe"],
  "NL_W1": [50, 120, 100, "w before a vowel: first formant in percent of now (400 Hz); lower is a more closed w"],
  "NL_WGLIDE": [40, 200, 60, "slide from w into the vowel as in wie, water: length in percent of the engine's length (40 ms, 60 after t)"],
- "NL_WINTO": [40, 150, 60, "slide from a vowel into w as in nieuwe: length in percent of the engine's length (75 ms after ie)"]
+ "NL_WINTO": [40, 150, 60, "slide from a vowel into w as in nieuwe: length in percent of the engine's length (75 ms after ie)"],
+ "NL_COMMAEND": [0, 200, 80, "melody: height at the end before a comma, in percent of the voice's range; the engine uses 0 (falls)"],
+ "NL_QEND": [100, 250, 170, "melody: height at the end of a yes/no question; the engine uses 150"],
+ "NL_PEAK1": [0, 220, 125, "melody: height of the first accent in a statement; 0 is the engine's level course (100, last one 120)"],
+ "NL_PEAKSTEP": [0, 50, 12, "melody: how much lower each next accent is; not lower than 90"],
+ "NL_PEAKMIN": [50, 150, 112, "melody: accents in a statement do not go lower than this; higher makes the last fall bigger"],
+ "NL_QLOWEND": [100, 250, 130, "melody: height at the end of a question after a low last accent (yes/no); the engine uses 150"]
 }
