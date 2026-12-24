@@ -321,8 +321,8 @@ examples and exceptions.
   [community dictionaries](../data/community/LICENSE.md), and not to copy from
   dictionaries or other protected sources.
 - **Dutch exception words:** the Dutch module session wrote many of these by hand
-  with Wiktionary's pronunciation in view; no list was generated from it. Decide
-  whether that is acceptable before publishing the module.
+  with Wiktionary's pronunciation in view; no list was generated from it. The
+  owner keeps the list and credits Wiktionary (CC BY-SA 4.0) in the module.
 - **Seed data:** [WikiPron](https://github.com/CUNY-CL/wikipron) has Dutch
   pronunciations from Wiktionary, whose data has separate licence terms. Check
   these before using it for anything that ships.
@@ -401,3 +401,5 @@ Made on 24 December 2026:
 9. Safari, phones and other limited browsers are out of scope for now.
 10. German stays the base for now.
 11. The Dutch *w* uses the engine's own w; *v* and *wr-* keep v.
+12. The Dutch exception words stay, with a credit to Wiktionary.
+13. The site will run on a home server.
