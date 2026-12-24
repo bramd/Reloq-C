@@ -20,6 +20,8 @@
 #include "eci_eloqc.h"
 #include "reloq_greek.h"
 #include "reloq61_catalan.h"
+#include "reloq61_dutch.h"
+#include "reloq61_dutch_text.h"
 #include "reloq61_english_clock.h"
 #include "reloq61_german_clock.h"
 #include "reloq61_german_final.h"
@@ -408,7 +410,7 @@ static int acoustic_mark(const struct capture *c,size_t mark)
     /* A mark moved to the end of a word can sit immediately before the
        punctuation that follows it. Queue that mark acoustically as well;
        otherwise a following pitch change can be reported only at EOF. */
-    const char *boundary=c->q->language==0x40000?" \t\r\n.,!?;:()":" \t\r\n";
+    const char *boundary=c->q->language==0x40000||c->q->language==0xc0000?" \t\r\n.,!?;:()":" \t\r\n";
     if(at&&at!=n&&!strchr(boundary,text[at])&&
        !strchr(" \t\r\n",text[at-1]))return 0;
     if(!c->source_has_spr)return 1;
@@ -1110,9 +1112,24 @@ static int catalan_generate(const struct reloq61_request *q,struct reloq61_resul
     return projected_generate(&request,r,sink,context,text,map);
 }
 
+static int dutch_generate(const struct reloq61_request *q,struct reloq61_result *r,
+    reloq61_phoneme_sink sink,void *context)
+{
+    char *text=NULL;
+    size_t *map=NULL;
+    initialize();
+    memset(r,0,sizeof *r);
+    if(getenv("NL_OFF"))return generate_core(q,r,sink,context);
+    if(reloq61_nl_text(q->text,q->annotations,&text,&map))return -1;
+    struct reloq61_request request=*q;
+    request.annotations=1;
+    return projected_generate(&request,r,sink,context,text,map);
+}
+
 int reloq61_generate(const struct reloq61_request *q,struct reloq61_result *r)
 {
     if(q&&r&&q->text&&q->language==RELOQ61_CATALAN)return catalan_generate(q,r,NULL,NULL);
+    if(q&&r&&q->text&&q->language==0xc0000)return dutch_generate(q,r,NULL,NULL);
     if(q&&r&&q->language==0x120000){initialize();memset(r,0,sizeof *r);return greek_generate(q,r,NULL,NULL);}
     if(q&&r&&q->text&&(q->language==0x10000||q->language==0x10001))
         return english_clock_generate(q,r,NULL,NULL);
@@ -1126,6 +1143,7 @@ int reloq61_generate_phonemes(const struct reloq61_request *q,struct reloq61_res
     if(!q||!r||!q->phonemes_only||!sink)return -1;
     struct reloq61_request request=*q;request.phonemes=NULL;request.phonemes_capacity=0;
     if(request.text&&request.language==RELOQ61_CATALAN)return catalan_generate(&request,r,sink,context);
+    if(request.text&&request.language==0xc0000)return dutch_generate(&request,r,sink,context);
     if(request.language==0x120000) {
         initialize();memset(r,0,sizeof *r);return greek_generate(&request,r,sink,context);
     }

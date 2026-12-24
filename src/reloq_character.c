@@ -88,6 +88,7 @@ static int language_index(int language)
     /* Both derived languages inherit Castilian byte coverage. The Catalan
      * frontend supplies its own spelling, with a separate CLDR locale. */
     if(language==0x130000||language==0x140000)language=0x20000;
+    if(language==0xc0000)language=0x10001;
     size_t lo=0,hi=COUNT(multi_languages);
     while(lo<hi){size_t m=lo+(hi-lo)/2;if(multi_languages[m]<language)lo=m+1;else hi=m;}
     return lo<COUNT(multi_languages)&&multi_languages[lo]==language?(int)lo:-1;

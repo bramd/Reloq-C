@@ -6,6 +6,7 @@
    while complete linguistic blocks are moved to authored C modules.
    Native entry metadata is collected from these translation units. */
 
+#include "reloq61_dutch.h"
 #include <string.h>
 
 #include "delta_rules_dede61.h"
@@ -6413,6 +6414,7 @@ L9717:;
     AT(int32_t, -164) = (delta_sym_ref[2380]);
     goto L6919;
 L9760:;
+    if(reloq61_nl()&&reloq61_nl_knob("NL_ER",1))goto L9538;
     AT(int32_t, -156) = (RELOQ61_WORKSPACE_REF(frame, reloq_workspace_ref, 192));
     AT(int32_t, -160) = (STATE_AT(w41, -4));
     r0 = reloq61_typed_copyvar(DELTA_ENTRY_copyvar, state, EVV_AT(delta_loc *, (int32_t)AT(int32_t, -156)), EVV_AT(delta_loc *, (int32_t)AT(int32_t, -160)));

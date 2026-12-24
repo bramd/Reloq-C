@@ -6,6 +6,7 @@
    while complete linguistic blocks are moved to authored C modules.
    Native entry metadata is collected from these translation units. */
 
+#include "reloq61_dutch.h"
 #include <string.h>
 
 #include "delta_rules_dede61.h"
@@ -8653,6 +8654,7 @@ L1097:;
     reloq_local_204.i32 = (r0);
 L1123:;
     reloq_local_200.i32 = ((int32_t)AT(int32_t, -4));
+    reloq61_nl_vowel(state,STATE(int32_t,w26),&STATE(int32_t,f33));
     r0 = reloq_call_dede61_distribute_nucdur(state, (int32_t)(FIELD(0)));
     reloq_local_204.i32 = (r0);
     goto L1303;

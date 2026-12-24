@@ -111,3 +111,10 @@ Catalan emoji and symbol names in src/reloq_unicode_catalan.inc come
 from Unicode CLDR 48.2 under the Unicode License v3. See the accompanying
 Unicode license and https://github.com/unicode-org/cldr/tree/release-48-2/common.
 Regenerate with tools/catalan_symbols.py.
+
+The Dutch exception word list in vendor/openevv61/src/reloq61_dutch_words.inc
+was typed by hand. Many entries were chosen with, and some adapted from, the
+Dutch pronunciations in the English Wiktionary (https://en.wiktionary.org) by
+its contributors, under CC BY-SA 4.0
+(https://creativecommons.org/licenses/by-sa/4.0/). They were converted to the
+engine's phoneme notation and partly changed.

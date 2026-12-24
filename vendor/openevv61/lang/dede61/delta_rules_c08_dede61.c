@@ -8,6 +8,7 @@
 
 #include <string.h>
 
+#include "reloq61_dutch.h"
 #include "delta_rules_dede61.h"
 #include "delta_rules_c.h"
 #include "evv_arena.h"
@@ -1471,6 +1472,7 @@ int32_t reloq_dede61_insert_f0(void *state, int32_t p0, int32_t p1, int32_t p2, 
     unsigned char *param = base + 8;
     int32_t arg[8];
     int argn = 0;
+    int16_t nl_place = 0;
     int32_t r0 = 0, r1 = 0, r2 = 0, r3 = 0, r4 = 0, r5 = 0, r6 = 0, r7 = 0;
 
     if (frame == 0)
@@ -1531,6 +1533,7 @@ int32_t reloq_dede61_insert_f0(void *state, int32_t p0, int32_t p1, int32_t p2, 
     AT(int16_t, -130) = ((int32_t)(uint16_t)((uint32_t)((int32_t)AT(int16_t, -130)) & (uint32_t)(0)));
     AT(int32_t, -88) = ((int32_t)AT(int32_t, -52));
     AT(int32_t, -96) = ((int32_t)AT(int32_t, -52));
+    reloq61_nl_pitch(state,STATE(int32_t,w52),STATE(int32_t,f34),AT(int16_t,-146),&AT(int16_t,-106));
     r1 = ((int32_t)AT(int16_t, -106));
     AT(int32_t, -52) = (r1);
     STATE(int16_t, s471) = ((int32_t)AT(int16_t, -52));
@@ -1687,6 +1690,8 @@ L1593:;
     AT(int32_t, -52) = ((int32_t)AT(int32_t, -4));
     AT(int32_t, -56) = ((int32_t)AT(int32_t, -4));
 L1609:;
+    nl_place=AT(int16_t,-146);
+    reloq61_nl_voice_end(state,((delta_loc *)(base-92))->value,&((delta_loc *)(base-100))->value,&AT(int16_t,-146),AT(int16_t,-106));
     AT(int32_t, -56) = (RELOQ61_WORKSPACE_REF(frame, reloq_workspace_ref, 248));
     AT(int32_t, -44) = (RELOQ61_WORKSPACE_REF(frame, reloq_workspace_ref, 248));
     r0 = reloq61_typed_lpta_rpta_loadp(DELTA_ENTRY_lpta_rpta_loadp, state, EVV_AT(const delta_token *, (int32_t)AT(int32_t, -44)), (const delta_token *)(base + (-100)));
@@ -1716,7 +1721,7 @@ L1814:;
     AT(int32_t, -44) = (RELOQ61_WORKSPACE_REF(frame, reloq_workspace_ref, 248));
     r0 = reloq_call_dede61_valid_f0_posn(state, (int32_t)(FIELD(0)), (int32_t)((int32_t)AT(int32_t, -44)), (int32_t)(RELOQ61_WORKSPACE_REF(frame, reloq_workspace_ref, 216)));
     if (r0 && reloq61_german_question_time(state,
-        STATE(int32_t, w52), AT(int16_t, -146),
+        STATE(int32_t, w52), nl_place,
         STATE(int16_t, s471), STATE(int32_t, f34),
         &STATE(int32_t, f38))) r0=0;
     AT(int32_t, -52) = (r0);

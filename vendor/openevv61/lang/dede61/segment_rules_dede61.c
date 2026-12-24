@@ -1,4 +1,5 @@
 /* Direct language bindings for shared segment and duration decisions. */
+#include "reloq61_dutch.h"
 #include "reloq61_segment_rules.h"
 #include "reloq61_spr_output.h"
 #include "reloq61.h"
@@ -97,6 +98,8 @@ int reloq_dede61_number_four_und(void *state)
         reloq61_spr_phone_at(d,u.after,&n)&&reloq61_spr_feature(d,&n,0)==22&&
         reloq61_spr_phone_at(d,n.after,&t)&&reloq61_spr_feature(d,&t,0)==3;
 }
+int reloq_dede61_begins_word(void *state,const struct reloq61_spr_phone *p)
+{return begins_projection(state,p,4);}
 int reloq_dede61_consonant_r(void *state)
 {
     delta_state *d=state;int32_t at;
@@ -206,6 +209,9 @@ static int long_oe_before_coda_r(delta_state *d)
 /* Four-phase source is used only in the old composer's matching contexts. */
 static int consonant_r_voicing(void *state,int16_t stream,int16_t value,int32_t from,int32_t to)
 {
+    int32_t nl_at,nl_first,nl_last;memcpy(&nl_at,(const unsigned char *)state+DG_BASE+712,4);
+    memcpy(&nl_first,(const unsigned char *)state+DG_BASE+1048,4);memcpy(&nl_last,(const unsigned char *)state+DG_BASE+1056,4);
+    if(reloq61_nl_trill(state,nl_at,stream,value,from,to,nl_first,nl_last))return 1;
     int32_t phone_end;memcpy(&phone_end,(const unsigned char *)state+DG_BASE+1056,4);
     if(value>2&&from==to&&from>=phone_end&&long_oe_before_coda_r(state)) {
         reloq61_submit_interval(state,stream,(int16_t)(value-2),from,to);
@@ -265,6 +271,7 @@ int32_t reloq_dede61_doAF(void *state,int32_t p0,int32_t p1,int32_t p2,int32_t p
          * /f/ and /v/ (orthographic W), for text and phonetic input alike.
          * It is independent of the male /ts/ marker, including /tsv/. */
         if(name==7 || name==8)gain+=reloq61_labiodental_gain(state);
+        gain+=reloq61_nl_hiss(name);
     }
     /* Explicit SPR places four's R at the following syllable onset, where
      * the native rule otherwise supplies zero frication. Restore the text

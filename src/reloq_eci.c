@@ -103,7 +103,7 @@ static void unlock_session(reloq_eci_atomic *p)
 enum { CONTROL_FIELDS = 62, MAX_FRAME_SAMPLES = 4096 };
 static const unsigned int eci_languages[]={0x10000,0x10001,0x20000,0x20001,
     0x30000,0x30001,0x40000,0x50000,0x60000,0x60001,0x70000,0x80000,
-    0x90000,0xa0000,0x120000,0x130000,0x140000};
+    0x90000,0xa0000,0x120000,0x130000,0x140000,0xc0000};
 #define ECI_LANGUAGE_COUNT (sizeof eci_languages/sizeof *eci_languages)
 static unsigned dictionary_language_slot(int language)
 {

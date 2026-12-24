@@ -6,6 +6,7 @@
    while complete linguistic blocks are moved to authored C modules.
    Native entry metadata is collected from these translation units. */
 
+#include "reloq61_dutch.h"
 #include <string.h>
 
 #include "delta_rules_dede61.h"
@@ -793,6 +794,7 @@ int32_t reloq_dede61_insert_acoustic_vals(void *state, int32_t p0)
     r0 = reloq61_typed_ventproc(DELTA_ENTRY_ventproc, state, (delta_actrec *)(base + (-304)), (uint8_t *)(base + (-124)), (uint8_t *)(base + (-136)), (uint8_t *)(base + (-148)), (void *)(base + (-212)));
     if (r0 != 0) goto L1177;
     r0 = reloq61_typed_fence(DELTA_ENTRY_fence, state, (int8_t)(0), EVV_AT(const uint8_t *, delta_sym_ref[28]));
+    reloq61_nl_formants(state,STATE(int32_t,w60),&STATE(int16_t,s449),&STATE(int16_t,s405));
     r0 = reloq_call_dede61_doF(state, (int32_t)(FIELD(0)), (int32_t)(STATE_AT(s46, -2)), (int32_t)(STATE_AT(s449, -2)), (int32_t)(STATE_AT(s450, -2)));
     reloq_local_280.i32 = (STATE_AT(s48, -2));
     reloq_local_276.i32 = (STATE_AT(s453, -2));
@@ -4837,6 +4839,7 @@ L7382:;
 L7417:;
     AT(int32_t, -32) = (RELOQ61_WORKSPACE_REF(frame, reloq_workspace_ref, 192));
     r0 = reloq_call_dede61_get_ger_stop_trans_dur(state, (int32_t)(FIELD(0)), (int32_t)((int32_t)AT(int32_t, -32)));
+    reloq61_nl_release(state,STATE(int32_t,w60),&AT(int16_t,-66));
     AT(int32_t, -44) = (r0);
     goto L7698;
 L7452:;
@@ -4878,6 +4881,7 @@ L7677:;
 L7690:;
     AT(int16_t, -66) = (60);
 L7698:;
+    reloq61_nl_slide(state,STATE(int32_t,w60),&AT(int16_t,-66));
     AT(int32_t, -48) = ((int32_t)AT(int32_t, -4));
     r1 = ((int32_t)AT(int16_t, -66));
     AT(int32_t, -44) = (r1);

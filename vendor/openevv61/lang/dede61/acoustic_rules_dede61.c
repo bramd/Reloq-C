@@ -1,4 +1,5 @@
 /* Shared, direct C acoustic queue submission. */
+#include "reloq61_dutch.h"
 #include <stdint.h>
 #include "reloq61_scalar_state.h"
 #include "reloq61_acoustic_output.h"
@@ -41,6 +42,7 @@ static int16_t consonant_r_source(void *state,int16_t stream,int16_t value)
     /* The same syllable-fence difference also leaves the second parallel
      * frication level empty in SPR. Preserve the native text target. */
     if(stream==23&&value==0&&reloq_dede61_number_four_r(state))return 50;
+    if((stream==aspiration||stream==diplophonia)&&reloq61_nl()&&reloq_dede61_consonant_r(state))return 0;
     if((stream!=aspiration&&stream!=diplophonia)||!reloq_dede61_consonant_r(state))return value;
     /* Retain the older source's contextual patterns. A short back vowel
      * after a vowel takes a continuously voiced r, whereas onset clusters
@@ -57,7 +59,7 @@ static int16_t consonant_r_source(void *state,int16_t stream,int16_t value)
 int32_t reloq_dede61_addStreamArraySsVal(void *state,int32_t p0,int32_t p1,int32_t p2,int32_t p3,int32_t p4)
 {
     (void)p0;
-    if(reloq_dede61_old_r_source(state)==1) {
+    if(reloq_dede61_old_r_source(state)==1&&!reloq61_nl()) {
         if(!reloq_scalar_begin(state))return 94;
         delta_loc stream={0},value={0},from={0},to={0};
         if(!p1||!p2||!p3||!p4||get_parm(state,&stream,EVV_AT(delta_loc *,p1),DK_SHORT2)||
@@ -338,15 +340,15 @@ int32_t reloq_dede61_doF(void *state,int32_t p0,int32_t p1,int32_t p2,int32_t p3
         /* The native /aj/ glide (as in "drei") has a lower F3 than /Ej/.
          * Move F3 toward it independently of opening and F2; no added
          * harmonics or changes to the other formants are involved. */
-        const int16_t target[]={285+(tuning.opening-50)*6/5,
-            2100-(tuning.backness-50)*6,
+        const int16_t target[]={reloq61_nl_scaled(285+(tuning.opening-50)*6/5,"NL_IJ1END",90,170),
+            reloq61_nl_scaled(2100-(tuning.backness-50)*6,"NL_IJ2END",80,108),
             2850-(tuning.backness-50)*4-tuning.softness*4};
         if(left.field>0)left.field=target[stream.field-1];
         if(right.field>0)right.field=target[stream.field-1];
     }
     if(stream.field==2&&unstressed_e_before_r(d)) {
-        if(left.field>0)left.field=2150;
-        if(right.field>0)right.field=2150;
+        if(left.field>0)left.field=reloq61_nl_scaled(2150,"NL_EER2",80,112);
+        if(right.field>0)right.field=reloq61_nl_scaled(2150,"NL_EER2END",75,115);
     }
     /* The text and SPR parsers place four's consonantal R on opposite
      * sides of the syllable fence. Use the existing text-path formants for
