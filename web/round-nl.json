@@ -1,0 +1,28 @@
+{
+ "title": "Nederlands, ronde 1: klanken",
+ "module": "nl",
+ "lang": 786432,
+ "languages": "nlnl61 dede61 enus61",
+ "variants": [
+  {"name": "standaard", "knobs": {}},
+  {"name": "r met tik", "knobs": {"NL_RDIP": 8}},
+  {"name": "Duitse -er", "knobs": {"NL_ER": 0}},
+  {"name": "meer lucht na p t k", "knobs": {"NL_P": 30, "NL_T": 40, "NL_K": 45}},
+  {"name": "z met minder stem", "knobs": {"NL_ZV": 36}},
+  {"name": "z met meer stem", "knobs": {"NL_ZV": 50}}
+ ],
+ "samples": [
+  {"text": "Later is er water voor de boer.", "compare": ["standaard", "r met tik", "Duitse -er"]},
+  {"text": "Mijn moeder werkt in de winter in Nederland.", "compare": ["standaard", "r met tik", "Duitse -er"]},
+  {"text": "De kat zit op tafel en pakt een koekje.", "compare": ["standaard", "meer lucht na p t k"]},
+  {"text": "Pak je tas, dan kopen we taart.", "compare": ["standaard", "meer lucht na p t k"]},
+  {"text": "De zon schijnt en de zee is zacht.", "compare": ["standaard", "z met minder stem", "z met meer stem"]},
+  {"text": "Zijn zus zingt zeven liedjes.", "compare": ["standaard", "z met minder stem", "z met meer stem"]},
+  {"text": "Het huis van de buren is nieuw."},
+  {"text": "Mijn vrouw leest graag een leuk boek."},
+  {"text": "Kan je mij helpen?"},
+  {"text": "Het is 14:30 uur op 24 december 2026. Een kaartje kost €12,50."},
+  {"text": "Je hebt 3 nieuwe berichten. Druk op Enter om de e-mail te openen."},
+  {"text": "De verantwoordelijkheid ligt bij de verzekeringsmaatschappij."}
+ ]
+}
