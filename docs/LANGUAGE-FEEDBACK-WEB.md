@@ -179,21 +179,22 @@ feedback refers to them.
 
 ## Tuning job
 
-It runs on the home server, not on the site, on a schedule or by hand. The site
-never holds Claude credentials.
+It runs every hour on the home server, in a container of its own. The site
+never holds Claude credentials, and the job never runs code from the site.
 
-1. **Fetch** new feedback. Stop if there is none.
+1. **Fetch** new feedback. Stop when there is too little, when someone judged
+   something in the last half hour, or when a round is waiting for the owner.
 2. **Replay** each item in Node. Skip items whose audio differs from what the
    tester heard. No Claude is needed for steps 1 and 2.
 3. **Propose.** `claude -p` receives the feedback, the settings with their
    limits, and the owner's earlier verdicts. It returns at most three versions,
    plus problems that need code and contradictions between testers.
 4. **Check.** A script rejects unknown settings, values outside their limits and
-   versions that change nothing. It reports samples judged good that would
-   change.
-5. **Approve.** The project owner listens and publishes the round, edits it or
-   drops it.
-6. **Learn.** The result of each comparison is added to the verdicts.
+   versions that change nothing or were tried before. A winner becomes the new
+   starting point only when it was chosen more often than the old one.
+5. **Approve.** The owner gets a mail, listens to the draft round and opens or
+   drops it. Opening it mails the testers.
+6. **Learn.** The next run sees the results of all rounds and what was dropped.
 
 **Settings first, code later.** In step 3 Claude has no tools: no files, no
 shell, no network access of its own. This matters because feedback is written
@@ -285,7 +286,7 @@ much the answer changes the module:
 
 "Ready" means the Dutch probe produced the sound, or different audio for the
 two versions. So far only the project owner has judged them; see
-[`web/verdicts-nl.md`](../web/verdicts-nl.md).
+`job/verdicts.md` in the site's repository.
 
 **Round 2: text rules.** About 100 short samples:
 
@@ -337,7 +338,7 @@ examples and exceptions.
    sentences.
 3. **First version done:** login by invitation, blind comparisons, own sentences,
    an owner page and an export for the job.
-4. **Job container:** schedule, fetch, draft round and approval.
+4. **First version done:** the hourly job and draft rounds.
 5. **Suggestions:** respelling, phonemes and rules.
 6. **Code job:** only after several rounds of settings have worked well.
 
@@ -403,3 +404,4 @@ Made on 24 December 2026:
 11. The Dutch *w* uses the engine's own w; *v* and *wr-* keep v.
 12. The Dutch exception words stay, with a credit to Wiktionary.
 13. The site will run on a home server.
+14. The job runs every hour, and the owner opens each round.

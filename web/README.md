@@ -54,16 +54,14 @@ Needs a source tree with the Dutch probe patch. Design:
     python3 -m http.server -d web/dist 8765     # open /feedback.html
     cd web/dist
     node replay.mjs feedback.json replayed      # same audio as the tester heard
-    node tune.mjs replayed ../knobs-nl.json ../verdicts-nl.md next
-    node ../test_tune.mjs
 
 Pack a build as a round for the feedback site. The patch must turn the public
 base commit into the source of this build:
 
     node web/make-round.mjs web/dist web/round-nl.json changes.patch BASE_COMMIT nl-1
 
-`tune.mjs` calls `claude -p` without tools, by default with at most $1 per run
-(`TUNE_BUDGET`). It writes `next/round.json` and changes nothing else.
+The step that asks `claude -p` for the next round is `job/job.mjs` in the site's
+repository. It needs `knobs-nl.json`, the settings with their limits.
 Feedback stays in the tester's browser until downloaded.
 
 ## What the port needed
