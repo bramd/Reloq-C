@@ -259,7 +259,7 @@ static int rolls_on(void *state,const struct reloq61_spr_phone *r)
     return reloq61_nl_knob("NL_RLINK",2)==2&&reloq61_spr_phone_at(state,r->after,&p)&&is_vowel(state,&p)&&
         reloq_dede61_begins_word(state,&p)&&reloq61_spr_feature(state,&p,15)!=1;
 }
-/* Trial corrections in percent of the rules above: NL_T31_2_0 is sound 31, context 2, start of F1; then end of F1, start of F2 and so on.
+/* Trial corrections in percent of the rules above: NL_T31C2P0 is sound 31, context 2, part 0: start of F1; then end of F1, start of F2 and so on.
  * Context: 1 before r, 2 first part of a diphthong, 3 second part of it, 0 elsewhere. */
 static void trial_tones(unsigned name,unsigned before,unsigned after,int16_t *f)
 {
@@ -270,7 +270,7 @@ static void trial_tones(unsigned name,unsigned before,unsigned after,int16_t *f)
     unsigned key=context==3?before:name;
     for(int k=0;k<6;++k) {
         char knob[24];
-        snprintf(knob,sizeof knob,"NL_T%u_%u_%d",key,context,k);
+        snprintf(knob,sizeof knob,"NL_T%uC%uP%d",key,context,k);
         int percent=limited(knob,50,180,100),at=k/2*4+k%2*2;
         if(percent==100||f[at-k%2*2]<=0)continue;
         /* Without an end of its own a tone stays level. */
