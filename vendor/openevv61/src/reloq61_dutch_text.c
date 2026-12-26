@@ -138,6 +138,8 @@ static int letters(const char *w,char *o,char *wide)
         if(starts(s,"tion")&&vl(s[4])&&i){P('S');i+=2;continue;}
         if(starts(s,"ssion")&&vl(s[5])){P('S');i+=3;continue;}
         if(!i&&starts(s,"ch")&&in(s[2],"aiou")&&!starts(s,"cha4")&&!starts(s,"chao")&&!starts(s,"chor")&&!starts(s,"chol")){P('S');i+=2;continue;}
+        /* huishouden, mishandeld: two sounds; not fashion or bishop */
+        if(i&&starts(s,"sh")&&(starts(s+1,"hou")||starts(s+1,"han")||starts(s+1,"hof")||starts(s+1,"hel")||starts(s+1,"hui")||starts(s+1,"haar")||starts(s+1,"hal")||starts(s+1,"hart")||starts(s+1,"hond")||starts(s+1,"hulp")||starts(s+1,"hoog"))){P('s');++i;continue;}
         if(starts(s,"sh")){P('S');i+=2;continue;}
         if(c=='h'&&i&&vl(w[i-1])&&!s[1]){++i;continue;}
         if(starts(s,"sj")){P('S');i+=2;continue;}
