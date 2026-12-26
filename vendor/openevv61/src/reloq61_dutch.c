@@ -220,7 +220,7 @@ void reloq61_nl_release(void *state,int32_t at,int16_t *length)
     if(getenv("NL_TRACE"))fprintf(stderr,"R %u next %u %d>%d\n",name,after,was,*length);
 }
 
-/* The slide between two phones, in ms: into and out of a w before a vowel; the w of ou is no consonant. */
+/* The slide between two phones, in ms: into and out of a w before a vowel, where the w of ou is no consonant, and into p, t and k. */
 void reloq61_nl_slide(void *state,int32_t at,int16_t *length)
 {
     struct reloq61_spr_phone p,next,left;
@@ -229,6 +229,7 @@ void reloq61_nl_slide(void *state,int32_t at,int16_t *length)
     if(name==27&&after>=28&&after<=50&&!(prior(state,&p,&left)&&reloq61_spr_feature(state,&left,0)==34))
         *length=(int16_t)scaled(*length,"NL_WGLIDE",40,200);
     else if(after==27&&name>=28&&name<=50&&name!=34)*length=(int16_t)scaled(*length,"NL_WINTO",40,150);
+    else if((after==1||after==3||after==5)&&name>=28&&name<=50&&name!=35)*length=(int16_t)scaled(*length,"NL_STOPINTO",30,150);
 }
 
 /* f holds start and end targets of F1, F2 and F3, four bytes apart. A
