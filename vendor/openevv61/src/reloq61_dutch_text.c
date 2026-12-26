@@ -203,7 +203,7 @@ static void morpheme(const char *w,char *out)
     /* studenten, momenten, but not gemeenten or groenten */
     int student=ending(w,"enten")&&!vl(w[len-6]);
     /* dames, excuses; in lerares and prinses the ending is stressed */
-    int plural=ending(w,"es")&&!ending(w,"ares")&&!ending(w,"eres")&&!ending(w,"esses")&&!listed(w,len,"adres succes proces congres progres expres abces absces recces cipres exces acces prinses barones moeras delicates bordes cypres kompres compres noblesse voogdes gravinnes les hertogines stewardes");
+    int plural=ending(w,"es")&&!ending(w,"ares")&&!ending(w,"eres")&&!ending(w,"esses")&&!listed(w,len,"adres succes proces congres progres expres abces absces reces recces cipres exces acces prinses barones moeras delicates bordes cypres kompres compres noblesse voogdes gravinnes les hertogines stewardes");
     /* wisselende: both e's before the last are weak, but not in legende or verdelende */
     int participle=ending(w,"ende")&&!ending(w,"benemende")&&!listed(w,len,"legende ellende")&&
         !(count==4&&(!strncmp(w,"be",2)||!strncmp(w,"ver",3)||!strncmp(w,"ont",3)||!strncmp(w,"her",3)));

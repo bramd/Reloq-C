@@ -8,7 +8,7 @@ SAME=(('24-12-2026','24 december 2026'),('2026-12-24','24 december 2026'),('1/2/
       ('5 km','5 kilometer'),('3kg','3 kilo'),('20 °C','20 graden celsius'),('20 m²','20 vierkante meter'),('1 min','1 minuut'),('21 min','21 minuten'),
       ('020-1234567','nul twee nul 1 2 3 4 5 6 7'),('a # b','a hekje b'))
 DIFFERENT=(('32-12-2026','32 december 2026'),('5 mensen','5 meter ensen'),('10-12','10 december'))
-WORDS=(('medische','`[.1me.0di.0s@]'),('studenten','`[.0sty.1dEn.0t@n]'),('gemeenten','`[.0x@.1men.0t@n]'),('dames','`[.1da.0m@s]'),
+WORDS=(('medische','`[.1me.0di.0s@]'),('studenten','`[.0sty.1dEn.0t@n]'),('gemeenten','`[.0x@.1men.0t@n]'),('dames','`[.1da.0m@s]'),('reces','`[.0re.1sEs]'),('huishouden','`[.1h\'OE\'js.0h\'aw\'.0d@n]'),
        ('spelletje','`[.1spE.0l@.0tj@]'),('pakketje','`[.0pA.1kEt.0j@]'),('belangrijkste','`[.0b@.1lAG.0rEjk.0st@]'),('station','`[.0stA.1SOn]'),('maatschappij','`[.0mat.0sxA.1pEj]'))
 
 

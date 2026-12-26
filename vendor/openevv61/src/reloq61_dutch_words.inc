@@ -118,3 +118,5 @@
 {"python","p'itOn"},{"onwettig","Onw'Et@x"},{"ongemerkt","Onx@m'Erkt"},{"veelbelovende","velb@l'ov@nd@"},{"veelbelovend","velb@l'ov@nt"},{"honderdduizend","h'Ond@rt|dUjz@nt"},{"kwartaal","kwArt'al"},{"sweater","sw'Et@r"},{"samoerai","s'AmurAj"},{"plateau","plat'o"},
 {"stagiair","staZ'Er"},{"stagiaire","staZ'Er@"},{"ongehoorzaam","Onx@h'orzam"},{"terzijde","tErz'Ejd@"},{"aanschouwen","ansx'Ww@n"},{"punch","p'YnS"},{"macho","m'AtSo"},{"apache","ap'AtS@"},
 {"oorlogsheld","'orlOxs|h,Elt"},{"escorte","Esk'Ort@"},
+{"rijles","r'Ej|l,Es"},{"zwemles","zw'Em|l,Es"},{"muziekles","myz'ik|l,Es"},{"pianoles","pij'ano|l,Es"},{"gitaarles","xit'ar|l,Es"},{"dansles","d'Ans|l,Es"},{"priv\351les","priv'e|l,Es"},{"taalles","t'al|l,Es"},{"aardbes","'ard|b,Es"},{"bosbes","b'Os|b,Es"},{"kruisbes","kr'Ujs|b,Es"},{"braambes","br'am|b,Es"},{"stekelbes","st'ek@l|b,Es"},
+{"gymles","x'Im|l,Es"},{"kookles","k'ok|l,Es"},{"tekenles","t'ek@n|l,Es"},{"levensles","l'ev@ns|l,Es"},{"yogales","j'oxa|l,Es"},{"hakmes","h'Ak|m,Es"},{"biologieles","bijolox'i|l,Es"},{"geschiedenisles","x@sx'id@nIs|l,Es"},
