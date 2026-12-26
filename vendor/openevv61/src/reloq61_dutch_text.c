@@ -505,7 +505,7 @@ static void analyse(const char *w,char *out,int depth)
                 analyse(part,a,depth+1);morpheme(tails[i],b);join(out,a,b,1);return;
             }
         }
-        static const char *const lijk[]={"lijk","lijke","lijks","lijker","lijkst","lijkste","lijken",NULL};
+        static const char *const lijk[]={"lijk","lijke","lijks","lijker","lijkse","lijkst","lijkste","lijken",NULL};
         for(int i=0;lijk[i];++i) {
             size_t m=strlen(lijk[i]);
             if(n>m+2&&!strcmp(w+n-m,lijk[i])) {
@@ -513,7 +513,7 @@ static void analyse(const char *w,char *out,int depth)
                 if(!has_vowel(part)||!strcmp(part,"ge"))continue;
                 analyse(part,a,depth+1);
                 strcpy(b,"l@k");
-                if(lijk[i][4])strcat(b,lijk[i][4]=='s'?(lijk[i][5]?(lijk[i][6]?"st@":"st"):"s"):lijk[i][5]=='r'?"@r":lijk[i][5]=='n'?"@n":"@");
+                if(lijk[i][4])strcat(b,lijk[i][4]=='s'?(lijk[i][5]=='e'?"s@":lijk[i][5]?(lijk[i][6]?"st@":"st"):"s"):lijk[i][5]=='r'?"@r":lijk[i][5]=='n'?"@n":"@");
                 join(out,a,b,1);return;
             }
         }
@@ -545,7 +545,7 @@ static void analyse(const char *w,char *out,int depth)
             }
         }
         /* Nouns that start a compound, before any word: hersenschade, bijenzwerm. */
-        static const char *const first[]={"hersen","zoek","cookie","klanten","batterij","gegevens","virus","proef","netwerk","contact","browser","wachtwoord","gebruikers","feedback","laptop","internet","beveiligings","facebook","youtube","google","software","computer","standaard","status","account","telefoon","tekst","focus","menu","data","taal","start","thuis","koppeling","keuze","webshop","hoofd","water","winter","wapen","zomer","zonne","bijen","school","kinder","wereld","kerst","familie","klimaat","vakantie","internet","energie","natuur","milieu","drugs","super","kanker","jeugd","hand","land","zelf","wind","zand","deur","vuur","brand","slaap","apen","gas","open","stil","dicht","voort","hoog",NULL};
+        static const char *const first[]={"hersen","vast","los","vrij","rond","recht","bloot","schoon","kwijt","zoek","cookie","klanten","batterij","gegevens","virus","proef","netwerk","contact","browser","wachtwoord","gebruikers","feedback","laptop","internet","beveiligings","facebook","youtube","google","software","computer","standaard","status","account","telefoon","tekst","focus","menu","data","taal","start","thuis","koppeling","keuze","webshop","hoofd","water","winter","wapen","zomer","zonne","bijen","school","kinder","wereld","kerst","familie","klimaat","vakantie","internet","energie","natuur","milieu","drugs","super","kanker","jeugd","hand","land","zelf","wind","zand","deur","vuur","brand","slaap","apen","gas","open","stil","dicht","voort","hoog",NULL};
         for(int i=0;first[i];++i) {
             size_t m=strlen(first[i]);
             if(!starts(w,first[i])||n<m+3||vl(w[m])||w[m]==w[m-1]||starts(w,"gast")||starts(w,"hoogte")||!full(w+m))continue;
