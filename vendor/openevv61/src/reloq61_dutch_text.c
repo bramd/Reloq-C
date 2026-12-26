@@ -27,8 +27,8 @@ static int in(int c,const char *s){return c&&strchr(s,c)!=NULL;}
 static int starts(const char *w,const char *s){return !strncmp(w,s,strlen(s));}
 static int listed(const char *w,size_t n,const char *list)
 {
-    for(const char *p=list;n&&*p;p+=strcspn(p," "),p+=*p==' ')
-        if(!strncmp(p,w,n)&&(p[n]==' '||!p[n]))return 1;
+    for(const char *p=list;n&&p&&*p;p=strchr(p,' '),p+=p!=NULL)
+        if(*p==*w&&!strncmp(p,w,n)&&(p[n]==' '||!p[n]))return 1;
     return 0;
 }
 static int lower(int c){return (c>='A'&&c<='Z')||(c>=192&&c<=222&&c!=215)?c+32:c;}
@@ -68,7 +68,7 @@ static const struct {const char *word,*phones;} words[]={
 };
 static const char *known(const char *w)
 {
-    for(size_t i=0;i<sizeof words/sizeof *words;++i)if(!strcmp(words[i].word,w))return words[i].phones;
+    for(size_t i=0;i<sizeof words/sizeof *words;++i)if(words[i].word[0]==*w&&!strcmp(words[i].word,w))return words[i].phones;
     return NULL;
 }
 
