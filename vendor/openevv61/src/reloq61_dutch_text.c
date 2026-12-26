@@ -545,7 +545,7 @@ static void analyse(const char *w,char *out,int depth)
             }
         }
         /* Nouns that start a compound, before any word: hersenschade, bijenzwerm. */
-        static const char *const first[]={"hersen","hoofd","water","winter","wapen","zomer","zonne","bijen","school","kinder","wereld","kerst","familie","klimaat","vakantie","internet","energie","natuur","milieu","drugs","super","kanker","jeugd","hand","land","zelf","wind","zand","deur","vuur","brand","slaap","apen","gas","open","stil","dicht","voort","hoog",NULL};
+        static const char *const first[]={"hersen","facebook","youtube","google","software","computer","standaard","status","account","telefoon","tekst","focus","menu","data","taal","start","thuis","koppeling","keuze","webshop","hoofd","water","winter","wapen","zomer","zonne","bijen","school","kinder","wereld","kerst","familie","klimaat","vakantie","internet","energie","natuur","milieu","drugs","super","kanker","jeugd","hand","land","zelf","wind","zand","deur","vuur","brand","slaap","apen","gas","open","stil","dicht","voort","hoog",NULL};
         for(int i=0;first[i];++i) {
             size_t m=strlen(first[i]);
             if(!starts(w,first[i])||n<m+3||vl(w[m])||w[m]==w[m-1]||starts(w,"gast")||starts(w,"hoogte")||!full(w+m))continue;
@@ -723,7 +723,9 @@ static const struct {const char *key,*text;} abbreviations[]={
     {"d.w.z.","dat wil zeggen"},{"o.a.","onder andere"},{"m.a.w.","met andere woorden"},{"i.v.m.","in verband met"},{"i.p.v.","in plaats van"},
     {"t.o.v.","ten opzichte van"},{"a.u.b.","alstublieft"},{"n.v.t.","niet van toepassing"},{"z.o.z.","zie ommezijde"},{"t/m","tot en met"},
     {"dhr.","de heer"},{"mevr.","mevrouw"},{"mw.","mevrouw"},{"bijv.","bijvoorbeeld"},{"bv.","bijvoorbeeld"},{"enz.","enzovoort"},{"etc.","etcetera"},
-    {"nr.","nummer"},{"blz.","bladzijde"},{"tel.","telefoon"},{"ca.","circa"},{"dr.","dokter"},{"prof.","professor"},{"incl.","inclusief"},{"excl.","exclusief"},{"max.","maximaal"},{"min.","minimaal"},{"km/u","kilometer per uur"},{"km/h","kilometer per uur"}};
+    {"nr.","nummer"},{"blz.","bladzijde"},{"tel.","telefoon"},{"ca.","circa"},{"dr.","dokter"},{"prof.","professor"},{"incl.","inclusief"},{"excl.","exclusief"},{"max.","maximaal"},{"min.","minimaal"},{"m.b.t.","met betrekking tot"},{"t.a.v.","ten aanzien van"},{"z.s.m.","zo snel mogelijk"},{"o.l.v.","onder leiding van"},{"e.d.","en dergelijke"},{"a.s.","aanstaande"},{"jl.","jongstleden"},
+    {"mr.","meester"},{"drs.","doctorandus"},{"ir.","ingenieur"},{"ing.","ingenieur"},{"vs.","versus"},{"st.","sint"},{"zgn.","zogenaamd"},{"resp.","respectievelijk"},{"i.o.","in opdracht"},{"t.z.t.","te zijner tijd"},{"b.v.","bijvoorbeeld"},{"evt.","eventueel"},{"m.n.","met name"},
+    {"km/u","kilometer per uur"},{"km/h","kilometer per uur"}};
 static void say_words(struct output *b,const char *t)
 {
     char w[WORD_LIMIT+1];
