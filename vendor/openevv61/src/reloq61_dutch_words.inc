@@ -267,3 +267,6 @@
 {"peugeot","pQZ'o"},{"excellente","EksEl'Ent@"},{"excelleren","EksEl'er@n"},{"michels","m'ixEls"},{"mercedes","mErs'ed@s"},{"hyundai","hj'undAj"},{"buienradar","b'Uj@n|r,adar"},
 {"rivm",",Er|,i|,ve|'Em"},{"postnl","p,Ost|,En|'El"},{"odido","od'ido"},{"toyota","toj'ota"},{"praxis","pr'AksIs"},{"achmea","Axm'eja"},{"statusmelding","st'atYs|m,EldIG"},
 {"googleaccount","g'ug@l|Ak,Wnt"},{"softwareupdate","s'OftwEr|,Ypdet"},{"softwareupdates","s'OftwEr|,Ypdets"},{"taalinstellingen","t'al|InstElIG@n"},{"taalinstelling","t'al|InstElIG"},{"standaardinstelling","st'Andart|InstElIG"},{"standaardinstellingen","st'Andart|InstElIG@n"},{"menuitem","m@n'y|,Ajt@m"},{"menuitems","m@n'y|,Ajt@ms"},
+{"zoekopdracht","z'uk|,OpdrAxt"},{"zoekopdrachten","z'uk|,OpdrAxt@n"},{"veelgestelde","v'el|x@st,Eld@"},{"timer","t'Ajm@r"},{"timers","t'Ajm@rs"},{"stopwatch","st'OpwOtS"},
+{"creditcard","kr'EditkArt"},{"creditcards","kr'EditkArts"},{"retourneren","return'er@n"},{"retour","ret'ur"},{"maikel","m'Ajk@l"},{"ineke","'in@k@"},{"corrie","k'Ori"},{"elin","'elIn"},
+{"bergeijk","b'Erx|,Ejk"},{"elburg","'El|b,Yrx"},{"virusscanner","v'irYs|sk,En@r"},{"ideal","idej'al"},{"batterijbesparing","bAt@r'Ej|b@sp,arIG"},{"internetverbinding","'Int@rnEt|v@rb,IndIG"},
