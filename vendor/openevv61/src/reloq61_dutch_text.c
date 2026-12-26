@@ -702,22 +702,28 @@ static void cardinal(struct output *b,unsigned long long v,int ordinal)
     tens_and_units(w,(unsigned)(v%10),(unsigned)(v/10),ordinal);
     say(b,w,0);
 }
+static int hour_word(const unsigned char *s)
+{
+    while(space(*s))++s;
+    return lower(s[0])=='u'&&lower(s[1])=='u'&&lower(s[2])=='r'&&!letter(s[3]);
+}
 static size_t number(struct output *b,const unsigned char *s,int money)
 {
     size_t i=0,count=0;unsigned long long v=0;
     int zero=s[0]=='0'&&digit(s[1]);
-    while(digit(s[i])||(s[i]=='.'&&count&&digit(s[i+1])&&digit(s[i+2])&&digit(s[i+3])&&!digit(s[i+4]))) {
+    while(digit(s[i])||(s[i]=='.'&&count&&digit(s[i+1])&&digit(s[i+2])&&digit(s[i+3])&&!digit(s[i+4])&&
+          !(s[i+4]=='.'&&digit(s[i+5])&&!(digit(s[i+6])&&digit(s[i+7])&&!digit(s[i+8]))))) {   /* 192.168.1.37 has no thousands */
         if(digit(s[i])){if(count<16)v=10*v+(unsigned)(s[i]-'0');++count;}
         ++i;
     }
-    if(count<3&&s[i]==':'&&s[i+1]<'6'&&digit(s[i+1])&&digit(s[i+2])&&!digit(s[i+3])&&s[i+3]!=':') {
+    if(count<3&&(s[i]==':'||s[i]=='.')&&s[i+1]<'6'&&digit(s[i+1])&&digit(s[i+2])&&!digit(s[i+3])&&s[i+3]!=':'&&(s[i]==':'||hour_word(s+i+3))) {
         unsigned minutes=(unsigned)(10*(s[i+1]-'0')+s[i+2]-'0');
         cardinal(b,v,0);put(b," ");say(b,"uur",0);
         if(minutes){put(b," ");cardinal(b,minutes,0);}
         i+=3;
         /* 14:30 uur says uur once */
         size_t j=i;while(space(s[j]))++j;
-        return lower(s[j])=='u'&&lower(s[j+1])=='u'&&lower(s[j+2])=='r'&&!letter(s[j+3])?j+3:i;
+        return hour_word(s+j)?j+3:i;
     }
     if(zero||count>15) {
         for(size_t j=0;j<i;++j)if(digit(s[j])){if(j)put(b," ");unit(b,(unsigned)(s[j]-'0'),0);}
@@ -810,7 +816,7 @@ static size_t measure(struct output *b,const unsigned char *s,size_t at)
         {"km","kilometer"},{"m","meter"},{"cm","centimeter"},{"mm","millimeter"},{"kg","kilo"},{"g","gram"},{"gr","gram"},{"mg","milligram"},
         {"l","liter"},{"dl","deciliter"},{"cl","centiliter"},{"ml","milliliter"},{"kWh","kilowatt uur"},{"kW","kilowatt"},{"W","watt"},{"V","volt"},
         {"Hz","hertz"},{"kHz","kilohertz"},{"MHz","megahertz"},{"GHz","gigahertz"},{"kB","kilobyte"},{"KB","kilobyte"},{"MB","megabyte"},{"GB","gigabyte"},{"TB","terabyte"},
-        {"Mb","megabit"},{"Gb","gigabit"},{"u","uur"},{"min","minuten"},{"sec","seconden"},{"\260C","graden celsius"},{"\260F","graden fahrenheit"}};
+        {"Mb","megabit"},{"Gb","gigabit"},{"Mbps","megabit per seconde"},{"Gbps","gigabit per seconde"},{"Mbit","megabit"},{"ms","milliseconden"},{"u","uur"},{"min","minuten"},{"sec","seconden"},{"\260C","graden celsius"},{"\260F","graden fahrenheit"}};
     if(!at||!(digit(s[at-1])||(at>1&&space(s[at-1])&&digit(s[at-2]))))return 0;
     for(size_t i=0;i<sizeof units_after/sizeof *units_after;++i) {
         size_t n=strlen(units_after[i].key);
@@ -916,6 +922,27 @@ static void link_r(char *o,size_t *at,size_t n)
     }
 }
 
+/* What a sign means between or before figures and in addresses, NULL if it says nothing. */
+static const char *sign(const unsigned char *s,size_t i)
+{
+    int before=i?s[i-1]:' ',next=s[i+1];
+    if(s[i]=='.') {   /* 2.7.0, nos.nl, rapport.docx; not "goed.Dan" or a.s. */
+        if(digit(before)&&digit(next))return "punt";
+        return i>1&&(letter(before)||digit(before))&&(letter(s[i-2])||digit(s[i-2]))&&(letter(next)||digit(next))&&next==lower(next)&&(letter(s[i+2])||digit(s[i+2]))?"punt":NULL;
+    }
+    if(s[i]=='-'&&(space(before)||before=='(')&&(digit(next)||(next==128&&digit(s[i+2])))) {
+        while(i&&space(s[i-1]))--i;
+        return i&&digit(s[i-1])?NULL:"min";
+    }
+    if(s[i]=='x') {
+        size_t j=i+1;
+        while(i&&space(s[i-1]))--i;
+        while(space(s[j]))++j;
+        return i&&digit(s[i-1])&&digit(s[j])?"keer":NULL;
+    }
+    return NULL;
+}
+
 int reloq61_nl_text(const char *text,int tags,char **out,size_t **map)
 {
     const unsigned char *s=(const unsigned char *)text;
@@ -937,6 +964,8 @@ int reloq61_nl_text(const char *text,int tags,char **out,size_t **map)
             if((used=c==128?0:date(&b,s+i))||(used=subscriber(&b,s,i)))i+=used;
             else i+=number(&b,s+i,c==128);
             if(letter(s[i]))put(&b," ");
+        } else if(!spelling&&sign(s,i)) {
+            put(&b," ");say_words(&b,sign(s,i));put(&b," ");++i;
         } else if((letter(c)||c==0xb0)&&(!i||!letter(s[i-1]))&&((used=measure(&b,s,i))||(used=abbreviation(&b,s+i)))) {
             i+=used;
         } else if(letter(c)||(apostrophe(c)&&letter(s[i+1])&&(!i||!letter(s[i-1])))) {

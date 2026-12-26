@@ -4,7 +4,7 @@ from pathlib import Path
 from _reloq_eci_direct import DirectEciEngine, EciIndex, PROCESS_TAGS, SAMPLE_RATE
 from test_eci_german_clock_native import phonemes, render
 
-SAME=(('24-12-2026','24 december 2026'),('2026-12-24','24 december 2026'),('1/2/2025','1 februari 2025'),
+SAME=(('192.168.1.37','192 punt 168 punt 1 punt 37'),('1.250.000','1250000'),('-5 graden','min 5 graden'),('versie 2.7.0','versie 2 punt 7 punt 0'),('om 9.07 uur','om 9:07'),('nos.nl','nos punt nl'),('1.250 mensen','1250 mensen'),('5 x 3','5 keer 3'),('goed.Dan','goed. Dan'),('van 10 -12','van 10 12'),('24-12-2026','24 december 2026'),('2026-12-24','24 december 2026'),('1/2/2025','1 februari 2025'),
       ('5 km','5 kilometer'),('3kg','3 kilo'),('20 °C','20 graden celsius'),('20 m²','20 vierkante meter'),('1 min','1 minuut'),('21 min','21 minuten'),
       ('020-1234567','nul twee nul 1 2 3 4 5 6 7'),('a # b','a hekje b'))
 DIFFERENT=(('32-12-2026','32 december 2026'),('5 mensen','5 meter ensen'),('10-12','10 december'))

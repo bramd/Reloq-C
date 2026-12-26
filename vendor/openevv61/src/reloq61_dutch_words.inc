@@ -321,3 +321,4 @@
 {"kapsalon","k'Ap|sal,On"},{"citadel","sitad'El"},{"kolibrie","k'olibri"},{"albatros","'Albatros"},{"moza\357ek","moza'ik"},{"decibel","d'esibEl"},{"elektron","el'EktrOn"},
 {"elektronen","elEktr'on@n"},{"joden","j'od@n"},{"jodendom","j'od@n|d,Om"},{"prediken","pr'edik@n"},
 {"radiologie","radijolox'i"},{"radioloog","radijol'ox"},{"radiologisch","radijol'oxis"},{"videotheek","vidijot'ek"},{"videotheken","vidijot'ek@n"},{"metrostation","m'etro|staS,On"},
+{"ctrl","k'OntrOl"},{"esc","'Esk@p"},{"users","j'uz@rs"},{"backspace","b'Ek|sp,es"},
