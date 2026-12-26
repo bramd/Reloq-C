@@ -241,7 +241,8 @@ static void morpheme(const char *w,char *out)
         else stress=o[z->at]=='i'&&z->at&&(in(o[z->at-1],"xr")||(m>2&&in(o[z->at-1],"fm")))?last:a[m-2];
         if(z->coda&&final&&o[z->at]=='8'&&!strcmp(o+z->at+1,"s"))stress=last;
         if(m>1&&final&&!z->digraph&&(ending(w,"et")||ending(w,"at")||ending(w,"ot")||ending(w,"on")||ending(w,"in")||ending(w,"ek")))stress=last;
-        if(m>1&&ending(w,"erij"))stress=last;
+        if(m>1&&(ending(w,"erij")||ending(w,"iek")||ending(w,"ieke")||ending(w,"ieken")))stress=last;
+        if(m>1&&(ending(w,"ator")||ending(w,"ators")))stress=a[m-2];
         /* paraplu, menu, individu; most others are not like this: accu, sudoku */
         static const char *const last_u[]={"paraplu","menu","individu","residu","continu","discontinu","parvenu","revu","vendu","ambigu","tiramisu","dejavu","fiadu",NULL};
         for(int i=0;m>1&&last_u[i];++i) {
@@ -254,6 +255,7 @@ static void morpheme(const char *w,char *out)
         if(m>1&&len>5&&(!strcmp(w+len-3,"age")||!strcmp(w+len-4,"ages"))){stress=a[m-1];o[y[stress].at]='a';o[y[stress].at+1]='Z';}
         if(m>1&&(ending(w,"1")||ending(w,"1s")))stress=last;   /* caf\351 */
         if(m>1&&(ending(w,"isch")||ending(w,"ische")))stress=a[m-2];   /* biologisch, medische */
+        if(m>2&&(ending(w,"ica")||ending(w,"ica's")))stress=a[m-3];   /* harmonica */
         if(verb>=0)stress=verb;
         /* Itali\353, bacteri\353n, Australi\353r: just before the i */
         if(count>2&&(ending(w,"i2")||ending(w,"i2n")||ending(w,"i2s")||ending(w,"i2r")||ending(w,"i2rs"))){stress=count-3;y[stress].schwa=0;glide=!getenv("NL_IEJ")||atoi(getenv("NL_IEJ"));}
@@ -454,7 +456,7 @@ static void analyse(const char *w,char *out,int depth)
         join(out,a,b,strchr(b,'\'')?2:1);return;
     }
     if(depth<6) {
-        static const char *const stressed[]={"achter","binnen","boven","buiten","tegen","samen","terug","tussen","neer","mede","aan","uit","voor","door","over","onder","bij","weg","mee","toe","af","op","om","in","na","on",NULL};
+        static const char *const stressed[]={"bijeen","achter","binnen","boven","buiten","tegen","samen","terug","tussen","neer","mede","aan","uit","voor","door","over","onder","bij","weg","mee","toe","af","op","om","in","na","on",NULL};
         static const struct {const char *in,*out;} weak[]={{"ver","v@r"},{"ont","Ont"},{"her","hEr"},{"be","b@"},{"ge","x@"},{NULL,NULL}};
         static const char *const tails[]={"tien","schapper","schappers","heid","heden","schap","schappen","loos","loze","baar","bare","zaam","zame","achtig","achtige",NULL};
         /* waarom, erin, daarvan: the second half has the stress */
@@ -468,13 +470,15 @@ static void analyse(const char *w,char *out,int depth)
                 return;
             }
         }
-        static const char *const inner[]={"overleef","overlev","overleed","overled","overlijd","overtuig","overwin","overwon","overwog","overweeg","overweg","overheers","overdrij","overdre","overtref","overtroff","overkom","overkwam","overlaat","overhandig","overval","ondervind","ondervond","onderneem","ondernem","ondernom","ondersteun","onderbre","onderbrak","onderhandel","onderzoeken","onderzocht","onderteken","onderschat","onderwijzen","ondervra","voorkom","voorspel","voorzie","doorzoek","doorsta","achtervolg","achterhaal","omarm","omsingel","omring","omhels","voldoen","voldoe","volgens",NULL};
+        static const char *const inner[]={"overleef","overlev","overleed","overled","overlijd","overtuig","overkoepel","overschat","overlap","overkap","overbelicht","overcompens","overreag","overtred","overhoop","onderscheid","onderstut","ondertunnel","ondervoed","aaneen","aanschouw","overschrijd","overschreed","overschred","overdenk","overhaast","overbrug","overspoel","overspan","overrompel","overstem","overstelp","overschaduw","overdonder","overstijg","overmeester","overmand","overnacht","overpeinz","overvleugel","overwinter","overweldig","ondermijn","ondervang","onderstreep","onderstrep","ondergraaf","ondergrav","ondergaan","ondergeschikt","onderdruk","ondergaa","doorboor","doorbor","doorgrond","doorkruis","omgeven","omgeef","omgev","omklem","omschrijf","omschrijv","omschrev","omvat","omzeil","omlijst","omcirkel","aanbid","aanvaard","overwin","overwon","overwog","overweeg","overweg","overheers","overdrij","overdre","overtref","overtroff","overkom","overkwam","overlaat","overhandig","overval","ondervind","ondervond","onderneem","ondernem","ondernom","ondersteun","onderbre","onderbrak","onderhandel","onderzoeken","onderzocht","onderteken","onderschat","onderwijzen","ondervra","voorkom","voorspel","voorzie","doorzoek","doorsta","achtervolg","achterhaal","omarm","omsingel","omring","omhels","voldoen","voldoe","volgens",NULL};
         for(int i=0;stressed[i];++i) {
             size_t m=strlen(stressed[i]);int second=1;
-            if(starts(w,stressed[i])&&n>m+2&&(full(w+m)||listed(w+m,n-m,bare))&&((m>2&&strcmp(stressed[i],"weg"))||!vl(w[m]))&&!(m==2&&foreign(w))&&!starts(w,"toets")&&!(starts(w,"ont")&&!vl(w[3]))) {
+            if(starts(w,stressed[i])&&n>m+2&&(full(w+m)||listed(w+m,n-m,bare))&&((m>2&&strcmp(stressed[i],"weg"))||!vl(w[m])||(!strcmp(stressed[i],"on")&&(starts(w+m,"over")||starts(w+m,"op")||starts(w+m,"om")||starts(w+m,"af")||starts(w+m,"aa")||starts(w+m,"uit")||starts(w+m,"even")||starts(w+m,"eer")||starts(w+m,"ein")||starts(w+m,"echt"))))&&!(m==2&&foreign(w))&&!starts(w,"toets")&&!starts(w,"bijen")&&!(starts(w,"ont")&&!vl(w[3]))) {
                 for(int q=0;inner[q];++q)if(starts(w,inner[q]))second=2;
                 /* aanwezig, onschuldig, afhankelijk: just before the ending */
-                if(ending(w,"ig")||ending(w,"ige")||ending(w,"lijk")||ending(w,"lijke"))second=2;
+                if(ending(w,"ig")||ending(w,"ige")||ending(w,"lijk")||ending(w,"lijke")||ending(w,"baar")||ending(w,"bare"))second=2;
+                /* onbekend, onverwacht, but ongeduld */
+                if(!strcmp(stressed[i],"on")&&(starts(w+m,"be")||starts(w+m,"ge")||starts(w+m,"ver"))&&(ending(w,"d")||ending(w,"t")||ending(w,"de")||ending(w,"te"))&&!starts(w,"ongeduld")&&!starts(w,"onverstand")&&!starts(w,"ongedierte"))second=2;
                 const char *p=known(stressed[i]);
                 if(p){strcpy(a,p);if(!strchr(a,'\'')){memmove(a+1,a,strlen(a)+1);*a='\'';}}
                 else morpheme(stressed[i],a);
@@ -530,10 +534,23 @@ static void analyse(const char *w,char *out,int depth)
                 char x=part[n-m-1],y=n-m>1?part[n-m-2]:0;
                 if((*je[i]=='p'&&x!='m')||(*je[i]=='k'&&x!='n')||(*je[i]=='t'&&vl(x)&&!vl(y)))continue;
                 analyse(part,a,depth+1);
+                size_t end=strlen(a);
+                if(m<4&&je[i][0]=='j'&&end&&a[end-1]=='s'){a[end-1]='S';strcpy(out,a);strcat(out,m==2?"@":"@s");return;}   /* huisje */
                 b[0]=0;if(m>3||(m==3&&je[i][0]!='j')){b[0]=je[i][0];b[1]=0;}
                 strcat(b,je[i][m-1]=='s'?"j@s":"j@");
                 join(out,a,b,1);return;
             }
+        }
+        /* Nouns that start a compound, before any word: hersenschade, bijenzwerm. */
+        static const char *const first[]={"hersen","hoofd","water","winter","wapen","zomer","zonne","bijen","school","kinder","wereld","kerst","familie","klimaat","vakantie","internet","energie","natuur","milieu","drugs","super","kanker","jeugd","hand","land","zelf","wind","zand","deur","vuur","brand","slaap","apen","gas",NULL};
+        for(int i=0;first[i];++i) {
+            size_t m=strlen(first[i]);
+            if(!starts(w,first[i])||n<m+3||vl(w[m])||w[m]==w[m-1]||starts(w,"gast")||!full(w+m))continue;
+            strcpy(part,first[i]);analyse(part,a,depth+1);analyse(w+m,b,depth+1);
+            if(!strcmp(part,"hersen"))strcpy(a,"h'Ers@n");
+            join(out,a,b,(ending(w,"ig")&&!ending(w,"tuig"))||ending(w,"ige")||ending(w,"lijk")||ending(w,"lijke")||
+                /* zelfgemaakt, zelfbewust */
+                (starts(w,"zelf")&&(starts(w+m,"ge")||starts(w+m,"be")||starts(w+m,"ver")||starts(w+m,"vol"))&&(ending(w,"d")||ending(w,"t")||ending(w,"de")||ending(w,"te")||ending(w,"aan")))?2:1);return;
         }
         size_t cut=compound(w,n);
         if(cut) {
@@ -566,7 +583,8 @@ static void finish(const char *in_phones,char *o)
     for(int i=0;t[i];++i) {
         if(!in(t[i],"ptkfsx"))continue;
         NEXT(i,j);
-        if(in(t[j],"bd")){if(t[i+1]=='|'&&t[i]!='k')t[i]=(char)voice(t[i]);}
+        /* op|bouwen keeps its p; voiced, the two would merge */
+        if(in(t[j],"bd")){if(t[i+1]=='|'&&t[i]!='k'&&!(t[i]=='p'&&t[j]=='b'))t[i]=(char)voice(t[i]);}
         else if(in(t[j],"vz"))t[j]=(char)unvoice(t[j]);
     }
     /* double consonants, also across a boundary */

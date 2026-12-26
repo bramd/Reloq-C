@@ -120,3 +120,5 @@
 {"oorlogsheld","'orlOxs|h,Elt"},{"escorte","Esk'Ort@"},
 {"rijles","r'Ej|l,Es"},{"zwemles","zw'Em|l,Es"},{"muziekles","myz'ik|l,Es"},{"pianoles","pij'ano|l,Es"},{"gitaarles","xit'ar|l,Es"},{"dansles","d'Ans|l,Es"},{"priv\351les","priv'e|l,Es"},{"taalles","t'al|l,Es"},{"aardbes","'ard|b,Es"},{"bosbes","b'Os|b,Es"},{"kruisbes","kr'Ujs|b,Es"},{"braambes","br'am|b,Es"},{"stekelbes","st'ek@l|b,Es"},
 {"gymles","x'Im|l,Es"},{"kookles","k'ok|l,Es"},{"tekenles","t'ek@n|l,Es"},{"levensles","l'ev@ns|l,Es"},{"yogales","j'oxa|l,Es"},{"hakmes","h'Ak|m,Es"},{"biologieles","bijolox'i|l,Es"},{"geschiedenisles","x@sx'id@nIs|l,Es"},
+{"waterdicht","wat@rd'Ixt"},{"brandschoon","brAntsx'on"},{"supernova","syp@rn'ova"},{"senator","s@n'atOr"},
+{"bijeen","bEj'en"},
