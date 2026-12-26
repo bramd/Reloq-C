@@ -9,7 +9,7 @@
 
 /* The engine drops a pronunciation group that is too long and reads its source aloud. */
 enum { WORD_LIMIT=60, PHONES=4*WORD_LIMIT, GROUP_LIMIT=96 };
-struct output { char *text;size_t length,capacity;int failed; };
+struct output { char *text;size_t length,capacity;int failed; int running; };
 
 static void append(struct output *b,const char *s,size_t n)
 {
@@ -650,7 +650,11 @@ static void say(struct output *b,const char *w,int alone)
         const char *q=!strcmp(w,"het")?"h'Et":!strcmp(w,"een")?"'en":NULL;
         if(q)strcpy(p,q);else {memmove(p+1,p,strlen(p)+1);*p='\'';}
     }
-    finish(p,o);emit(b,o);
+    finish(p,o);
+    /* komt ze, heeft veel: s and f after a voiceless sound, but not in digits, which must stay clear */
+    size_t n=b->length;
+    if(b->running&&n>2&&b->text[n-1]==' '&&b->text[n-2]==']'&&in(b->text[n-3],"ptkfsxS")&&in(*o,"vz"))*o=(char)unvoice(*o);
+    emit(b,o);
 }
 static void unit(struct output *b,unsigned n,int ordinal)
 {
@@ -731,7 +735,7 @@ static void say_words(struct output *b,const char *t)
     char w[WORD_LIMIT+1];
     while(*t) {
         size_t m=strcspn(t," ");
-        memcpy(w,t,m);w[m]=0;say(b,w,0);t+=m;if(*t){put(b," ");++t;}
+        memcpy(w,t,m);w[m]=0;b->running=1;say(b,w,0);b->running=0;t+=m;if(*t){put(b," ");++t;}
     }
 }
 static size_t abbreviation(struct output *b,const unsigned char *s)
@@ -938,7 +942,7 @@ int reloq61_nl_text(const char *text,int tags,char **out,size_t **map)
             }
             int alone=!strchr(text,'`')&&only_function_words(s,from,i);
             if(raw==1&&lower(c)!='u')spell(&b,c);
-            else if(known(exact))say(&b,exact,alone);
+            else if(known(exact)){b.running=1;say(&b,exact,alone);b.running=0;}
             else if(!has_vowel(w)||(caps&&raw>1&&(raw<4||!onset(w))))
                 initials(&b,exact);
             else {
@@ -949,7 +953,7 @@ int reloq61_nl_text(const char *text,int tags,char **out,size_t **map)
                     char p[PHONES],o[PHONES];*q=0;
                     if(b.length&&b.text[b.length-1]==']')put(&b," ");
                     analyse(w,p,0);strcat(p,"s");finish(p,o);emit(&b,o);
-                } else say(&b,w,alone);
+                } else {b.running=1;say(&b,w,alone);b.running=0;}
             }
             if(letter(s[i])||digit(s[i]))put(&b," ");
         } else {

@@ -8,7 +8,7 @@ SAME=(('24-12-2026','24 december 2026'),('2026-12-24','24 december 2026'),('1/2/
       ('5 km','5 kilometer'),('3kg','3 kilo'),('20 °C','20 graden celsius'),('20 m²','20 vierkante meter'),('1 min','1 minuut'),('21 min','21 minuten'),
       ('020-1234567','nul twee nul 1 2 3 4 5 6 7'),('a # b','a hekje b'))
 DIFFERENT=(('32-12-2026','32 december 2026'),('5 mensen','5 meter ensen'),('10-12','10 december'))
-WORDS=(('m.b.t. dit','`[.0mEt] `[.0b@.1trE.0kIG] `[.0tOt]'),('medische','`[.1me.0di.0s@]'),('studenten','`[.0sty.1dEn.0t@n]'),('gemeenten','`[.0x@.1men.0t@n]'),('dames','`[.1da.0m@s]'),('heengaan','`[.1hen.0xan]'),('bingo','`[.1bIG.0go]'),('opbouwen','`[.1Op.2b\'aw\'.0@n]'),('hersenschade','`[.1hEr.0s@n.2sxa.0d@]'),('onbekend','`[.2On.0b@.1kEnt]'),('huisje','`[.1h\'OE\'j.0S@]'),('reces','`[.0re.1sEs]'),('huishouden','`[.1h\'OE\'js.0h\'aw\'.0d@n]'),
+WORDS=(('komt ze','`[.0s@]'),('Komt, ze','`[.1z@]'),('020-1234567','`2 `[.1ze.0v@n]'),('m.b.t. dit','`[.0mEt] `[.0b@.1trE.0kIG] `[.0tOt]'),('medische','`[.1me.0di.0s@]'),('studenten','`[.0sty.1dEn.0t@n]'),('gemeenten','`[.0x@.1men.0t@n]'),('dames','`[.1da.0m@s]'),('heengaan','`[.1hen.0xan]'),('bingo','`[.1bIG.0go]'),('opbouwen','`[.1Op.2b\'aw\'.0@n]'),('hersenschade','`[.1hEr.0s@n.2sxa.0d@]'),('onbekend','`[.2On.0b@.1kEnt]'),('huisje','`[.1h\'OE\'j.0S@]'),('reces','`[.0re.1sEs]'),('huishouden','`[.1h\'OE\'js.0h\'aw\'.0d@n]'),
        ('spelletje','`[.1spE.0l@.0tj@]'),('pakketje','`[.0pA.1kEt.0j@]'),('belangrijkste','`[.0b@.1lAG.0rEjk.0st@]'),('Facebook','`[.1fes.0buk]'),('alle','`[.1A.0l@]'),('worden','`[.1wOr.0d@n]'),('tabel','`[.0ta.1bEl]'),('Hilversum','`[.1hIl.0v@r.0sYm]'),('thuishoort','`[.1t\'OE\'js.2hort]'),('station','`[.0stA.1SOn]'),('maatschappij','`[.0mat.0sxA.1pEj]'))
 
 
