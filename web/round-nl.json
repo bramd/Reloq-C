@@ -43,7 +43,7 @@
    "samples": ["kat", "kan", "als", "tak", "Kan je als het regent met de bus?"],
    "controls": [
     {"label": "Mond", "low": "dichter", "high": "opener", "steps": [{"NL_A1": 600}, {"NL_A1": 675}, {}, {"NL_A1": 825}, {"NL_A1": 880}]},
-    {"label": "Kleur", "low": "donkerder", "high": "helderder", "steps": [{"NL_A2": 960}, {"NL_A2": 1020}, {}, {"NL_A2": 1230}, {"NL_A2": 1400}]},
+    {"label": "Kleur", "low": "donkerder", "high": "helderder", "steps": [{"NL_A2": 1040}, {"NL_A2": 1105}, {}, {"NL_A2": 1330}, {"NL_A2": 1515}]},
     {"label": "Lengte", "low": "korter", "high": "langer", "steps": [{"NL_ALEN": 70}, {"NL_ALEN": 84}, {}, {"NL_ALEN": 120}, {"NL_ALEN": 140}]}
    ]
   },
