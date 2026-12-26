@@ -75,6 +75,13 @@ static int prior(delta_state *d,const struct reloq61_spr_phone *p,struct reloq61
     *out=(struct reloq61_spr_phone){node,EVV_AT(const int32_t *,node)[1]&~3};
     return out->after!=0;
 }
+/* 100 up to speed 60, 0 from 90: in fast speech a fade and shorter silences cost words. */
+static int unhurried(void *state)
+{
+    int32_t factor;
+    memcpy(&factor,(const unsigned char *)state+DG_BASE+464,sizeof factor);   /* duration percentage of this word */
+    return factor>=800000?100:factor<=450000?0:(factor-450000)/3500;
+}
 static int is_vowel(delta_state *d,const struct reloq61_spr_phone *p)
 {unsigned name=reloq61_spr_feature(d,p,0);return name>=28&&name<=50;}
 /* The j (26) or schwa (43) of the diminutive -je: consonant, j, schwa. */
@@ -137,6 +144,8 @@ void reloq61_nl_consonant(void *state,int32_t at,int32_t *length,int16_t *burst)
         if(final_en(state,&p,name))*length=(int32_t)((int64_t)*length*limited("NL_ENLEN",30,100,75)/100);
         if(name==10)*length=(int32_t)((int64_t)*length*reloq61_nl_knob("NL_ZLEN",105)/100);
         if(name==14)*length=scaled(*length,"NL_GLEN",50,120);
+        if((name==1||name==3||name==5)&&prior(state,&p,&left)&&is_vowel(state,&left)&&!reloq_dede61_begins_word(state,&p)&&(after<28||after>50))
+            *length-=(int32_t)((int64_t)*length*(100-limited("NL_STOPLEN",40,130,70))*unhurried(state)/10000);
         *length=(int32_t)((int64_t)*length*trial("LEN",name,40,180,100)/100);
     }
     if(getenv("NL_TRACE"))fprintf(stderr,"C %u %d>%d burst %d>%d\n",name,was/10000,*length/10000,release,*burst);
@@ -329,7 +338,7 @@ void reloq61_nl_formants(void *state,int32_t at,int16_t *f,int16_t *hiss)
     } else if(name==24&&(after<28||after>50)) {
         scale_all(f,1,"NL_L2",60,130);
     } else if(name==34&&after!=26&&after!=27) { /* Pols et al. 1973: 679, 1051, 2619 */
-        int f2=reloq61_nl_knob("NL_A2",1100);
+        int f2=reloq61_nl_knob("NL_A2",1190); /* lighter than measured, chosen by ear: blind sets 48 B and 49 A */
         target(f,0,reloq61_nl_knob("NL_A1",750),reloq61_nl_knob("NL_A1",750));
         target(f,1,f2,f2+60);
     } else if(name==5&&previous==34) { /* k follows the tongue of a back vowel */
@@ -413,6 +422,16 @@ int reloq61_nl_trill(void *state,int32_t at,int16_t stream,int16_t value,int32_t
             reloq61_submit_interval(state,stream,level(&fall,from),from,to);
             return 1;
         }
+    }
+    /* The engine keeps a vowel at full strength until a stop shuts it off at once; people let it die away.
+     * Chosen by ear with NL_STOPLEN: blind sets 52 A and 53 B. */
+    int glide=(name==26||name==27)&&prior(state,&p,&left)&&is_vowel(state,&left)&&!reloq_dede61_begins_word(state,&p);
+    int drop=after==1||after==3||after==5?limited("NL_STOPFADE",0,24,18)*unhurried(state)/100:0;
+    if(drop&&from==to&&from>first&&value>=30&&(is_vowel(state,&p)||glide)) {
+        int32_t span=from-first<600000?(from-first)/2:300000;
+        reloq61_submit_interval(state,stream,value,from-span,from-span);
+        reloq61_submit_interval(state,stream,(int16_t)(value-drop),from,to);
+        return 1;
     }
     if(softer) {
         reloq61_submit_interval(state,stream,value,from,to);
