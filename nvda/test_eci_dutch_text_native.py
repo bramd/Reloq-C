@@ -1,0 +1,30 @@
+"""Dutch text rules through the ECI API: word patterns, dates, units, telephone numbers and symbols."""
+import argparse
+from pathlib import Path
+from _reloq_eci_direct import DirectEciEngine, EciIndex, PROCESS_TAGS, SAMPLE_RATE
+from test_eci_german_clock_native import phonemes, render
+
+SAME=(('24-12-2026','24 december 2026'),('2026-12-24','24 december 2026'),('1/2/2025','1 februari 2025'),
+      ('5 km','5 kilometer'),('3kg','3 kilo'),('20 °C','20 graden celsius'),('20 m²','20 vierkante meter'),('1 min','1 minuut'),('21 min','21 minuten'),
+      ('020-1234567','nul twee nul 1 2 3 4 5 6 7'),('a # b','a hekje b'))
+DIFFERENT=(('32-12-2026','32 december 2026'),('5 mensen','5 meter ensen'),('10-12','10 december'))
+WORDS=(('medische','`[.1me.0di.0s@]'),('studenten','`[.0sty.1dEn.0t@n]'),('gemeenten','`[.0x@.1men.0t@n]'),('dames','`[.1da.0m@s]'),
+       ('spelletje','`[.1spE.0l@.0tj@]'),('pakketje','`[.0pA.1kEt.0j@]'),('belangrijkste','`[.0b@.1lAG.0rEjk.0st@]'),('station','`[.0stA.1SOn]'),('maatschappij','`[.0mat.0sxA.1pEj]'))
+
+
+def main():
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--library',type=Path,required=True);args=parser.parse_args()
+    engine=DirectEciEngine(args.library.resolve(),dialect=0xc0000,native_voice=True)
+    try:
+        engine.set_parameter(PROCESS_TAGS,1);engine.set_parameter(SAMPLE_RATE,1)
+        for typed,spoken in SAME:assert phonemes(engine,typed)==phonemes(engine,spoken),(typed,phonemes(engine,typed))
+        for typed,spoken in DIFFERENT:assert phonemes(engine,typed)!=phonemes(engine,spoken),typed
+        for word,sounds in WORDS:assert sounds in phonemes(engine,word),(word,phonemes(engine,word))
+        audio,marks=render(engine,['Op ',EciIndex(1),'24-12-2026 ',EciIndex(2),'reed ik 5 km ',EciIndex(3),'verder.',EciIndex(4)])
+        places=[at for _,at in marks]
+        assert [i for i,_ in marks]==[1,2,3,4] and places==sorted(set(places)) and places[-1]<=len(audio),marks
+    finally:engine.close()
+    print(f'Dutch text rules: {len(SAME)+len(DIFFERENT)+len(WORDS)} texts and the place of 4 marks')
+
+if __name__=='__main__':main()

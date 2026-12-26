@@ -91,13 +91,14 @@ static int letters(const char *w,char *o,char *wide)
                 {"oe","u"},{"ie","i"},{"11","e"},{"1e","e"},{"e1","e"}};
             size_t m=0;
             for(;m<sizeof many/sizeof *many&&!starts(s,many[m].in);++m){}
-            if(m<sizeof many/sizeof *many) {
+            if(m<sizeof many/sizeof *many&&!(starts(s,"ieu")&&s[3]!='w')) {
                 size_t len=strlen(many[m].in);
                 for(const char *p=many[m].out;*p;++p)L(*p);
                 /* ouwe keeps its w as a glide only in spelling. */
                 i+=(int)len;continue;
             }
             if(i&&starts(s,"air")&&(!s[3]||!strcmp(s+3,"e"))){L('E');i+=2;continue;}
+            if(starts(s,"ieu")&&s[3]!='w'){P('i');L('Q');i+=3;continue;}   /* serieuze */
             if(c=='u'&&s[1]=='w'){P('y');P('w');i+=2;continue;}
             if(c=='y'&&vl(s[1])&&(!i||vl(w[i-1]))){P('j');++i;continue;}
             int j=i+1;while(j<n&&!vl(w[j]))++j;
@@ -126,7 +127,7 @@ static int letters(const char *w,char *o,char *wide)
             ++i;continue;
         }
         /* consonants */
-        if(starts(s,"sch")&&!s[3]&&i){P('s');i+=3;continue;}
+        if(starts(s,"sch")&&i&&(!s[3]||(w[i-1]=='i'&&!strcmp(s+3,"e")))){P('s');i+=3;continue;}   /* technisch, medische */
         /* Native spelling has z here, so a single s is borrowed and voiced: muziek, president. */
         if(c=='s'&&k&&!wide[k-1]&&vl(w[i-1])&&vl(s[1])){P('z');++i;continue;}
         if(!strcmp(s,"ciaal")||!strcmp(s,"cieel")||!strcmp(s,"ciale")||!strcmp(s,"ci\353le")||!strcmp(s,"ci2le")){P('S');i+=2;if(*(w+i)=='2'){L('e');++i;}continue;}
@@ -197,16 +198,21 @@ static void morpheme(const char *w,char *out)
         if(len>m+1&&!strcmp(w+len-m,verbs[i])&&count>back&&(i==5||!native_er(w,len-m+2)))verb=count-back;
     }
     /* Endings with schwa: -en -er -el -em and what follows them. */
+    /* studenten, momenten, but not gemeenten or groenten */
+    int student=ending(w,"enten")&&!vl(w[len-6]);
+    /* dames, excuses; in lerares and prinses the ending is stressed */
+    int plural=ending(w,"es")&&!ending(w,"ares")&&!ending(w,"eres")&&!ending(w,"esses")&&!listed(w,len,"adres succes proces congres progres expres abces absces recces cipres exces acces prinses barones moeras delicates bordes cypres kompres compres noblesse voogdes gravinnes les hertogines stewardes");
     /* wisselende: both e's before the last are weak, but not in legende or verdelende */
     int participle=ending(w,"ende")&&!ending(w,"benemende")&&!listed(w,len,"legende ellende")&&
         !(count==4&&(!strncmp(w,"be",2)||!strncmp(w,"ver",3)||!strncmp(w,"ont",3)||!strncmp(w,"her",3)));
     for(int i=count-1;i>0&&full>1;--i) {
         if(y[i].schwa)continue;
-        if(i==verb)break;
+        if(i==verb||(student&&i==count-2))break;
         const char *t=o+y[i].at;
-        if(*t=='8'&&!(t[1]=='m'&&strstr(w,"stem"))&&(listed(t+1,strlen(t+1),"n r l m rst rst@ ld lt@ ld@ ns rs ls ms nd nt@ rt lt mt md md@ md@n rd rst lst nst nts rts")||
+        if(*t=='8'&&plural&&i==count-1&&!strcmp(t+1,"s"))y[i].schwa=1;
+        else if(*t=='8'&&!(t[1]=='m'&&strstr(w,"stem"))&&(listed(t+1,strlen(t+1),"n r l m rst rst@ ld lt@ ld@ ns rs ls ms nd nt@ rt lt mt md md@ md@n rd rst lst nst nts rts")||
            (i<count-1&&in(t[1],"rln"))))y[i].schwa=1;
-        else if(*t=='7'&&(i==count-1-(count>1&&y[count-1].schwa)||(participle&&i==count-3))&&in(t[1],"rlnm"))y[i].schwa=1;
+        else if(*t=='7'&&((i==count-1-(count>1&&y[count-1].schwa)&&!ending(w,"onele")&&!ending(w,"inele")&&!ending(w,"inelen"))||(participle&&i==count-3))&&in(t[1],"rlnm"))y[i].schwa=1;
         else if(*t=='I'&&(!strcmp(t+1,"x")||!strcmp(t+1,"xst")||!strcmp(t+1,"xst@")||!strcmp(t+1,"xs")||!strcmp(t+1,"xd")||!strcmp(t+1,"xd@")||!strcmp(t+1,"xd@n")||ending(w,"igt")||ending(w,"igden")))y[i].schwa=1;
         else if(*t=='i'&&(!strcmp(t+1,"x@")||!strcmp(t+1,"x@r")||!strcmp(t+1,"x8r")||!strcmp(t+1,"x8n")||!strcmp(t+1,"xIG")||!strcmp(t+1,"xIG8n")||(!y[i].digraph&&(ending(w,"igend")||ending(w,"igende"))&&i==count-2-(participle!=0))))y[i].schwa=1;
         else break;
@@ -245,6 +251,7 @@ static void morpheme(const char *w,char *out)
         else if(m>2&&stress==a[m-2]&&vowel(o[y[stress].at+1]))stress=a[m-3];
         if(m>1&&len>5&&(!strcmp(w+len-3,"age")||!strcmp(w+len-4,"ages"))){stress=a[m-1];o[y[stress].at]='a';o[y[stress].at+1]='Z';}
         if(m>1&&(ending(w,"1")||ending(w,"1s")))stress=last;   /* caf\351 */
+        if(m>1&&(ending(w,"isch")||ending(w,"ische")))stress=a[m-2];   /* biologisch, medische */
         if(verb>=0)stress=verb;
         /* Itali\353, bacteri\353n, Australi\353r: just before the i */
         if(count>2&&(ending(w,"i2")||ending(w,"i2n")||ending(w,"i2s")||ending(w,"i2r")||ending(w,"i2rs"))){stress=count-3;y[stress].schwa=0;glide=!getenv("NL_IEJ")||atoi(getenv("NL_IEJ"));}
@@ -417,6 +424,14 @@ static void analyse(const char *w,char *out,int depth)
         if(*tail=='e'&&w[n-m-1]=='d')out[k-1]='d';
         strcat(out,m==2?"@n":*tail=='s'?"s":"@");return;
     }
+    static const char *const degree[]={"er","ere","ste",NULL};
+    for(int i=0;degree[i];++i) {   /* belangrijker, belangrijkste */
+        size_t m=strlen(degree[i]);
+        if(n<m+5||!ending(w,degree[i]))continue;
+        memcpy(part,w,n-m);part[n-m]=0;entry=known(part);
+        if(!entry||!strchr(entry,'\'')||!in(part[n-m-1],"gk"))continue;
+        strcpy(out,entry);strcat(out,i==2?"st@":i?"@r@":"@r");return;
+    }
     /* het regent, hij opende: not like student */
     static const char *const past[]={"t","d","de","den",NULL};
     for(int i=0;past[i];++i) {
@@ -492,6 +507,16 @@ static void analyse(const char *w,char *out,int depth)
                 if(lijk[i][4])strcat(b,lijk[i][4]=='s'?(lijk[i][5]?(lijk[i][6]?"st@":"st"):"s"):lijk[i][5]=='r'?"@r":lijk[i][5]=='n'?"@n":"@");
                 join(out,a,b,1);return;
             }
+        }
+        /* spelletje, dingetje, bloemetje; not pakketje */
+        for(size_t m=4;m<6;++m) {
+            if(n<m+4||strcmp(w+n-m,m==4?"etje":"etjes")||listed(w,n,"pakketje pakketjes buffetje buffetjes balletje palletje palletjes"))continue;
+            int x=w[n-m-1],y=w[n-m-2],twice=x==y&&!vl(x);
+            if(!twice&&!(x=='g'&&y=='n')&&!(!vl(x)&&vl(y)&&vl(w[n-m-3])))break;
+            memcpy(part,w,n-m-(size_t)twice);part[n-m-(size_t)twice]=0;
+            analyse(part,a,depth+1);join(out,a,m==4?"@tj@":"@tj@s",1);
+            char *cut=strrchr(out,'|');memmove(cut,cut+1,strlen(cut));   /* spe-l@-tj@, not spel-@-tj@ */
+            return;
         }
         static const char *const je[]={"tje","tjes","pje","pjes","kje","kjes","je","jes",NULL};
         for(int i=0;je[i];++i) {
@@ -675,18 +700,22 @@ static const struct {const char *key,*text;} abbreviations[]={
     {"d.w.z.","dat wil zeggen"},{"o.a.","onder andere"},{"m.a.w.","met andere woorden"},{"i.v.m.","in verband met"},{"i.p.v.","in plaats van"},
     {"t.o.v.","ten opzichte van"},{"a.u.b.","alstublieft"},{"n.v.t.","niet van toepassing"},{"z.o.z.","zie ommezijde"},{"t/m","tot en met"},
     {"dhr.","de heer"},{"mevr.","mevrouw"},{"mw.","mevrouw"},{"bijv.","bijvoorbeeld"},{"bv.","bijvoorbeeld"},{"enz.","enzovoort"},{"etc.","etcetera"},
-    {"nr.","nummer"},{"blz.","bladzijde"},{"tel.","telefoon"},{"ca.","circa"},{"dr.","dokter"},{"prof.","professor"},{"incl.","inclusief"},{"excl.","exclusief"},{"max.","maximaal"},{"min.","minimaal"},{"km/u","kilometer per uur"}};
+    {"nr.","nummer"},{"blz.","bladzijde"},{"tel.","telefoon"},{"ca.","circa"},{"dr.","dokter"},{"prof.","professor"},{"incl.","inclusief"},{"excl.","exclusief"},{"max.","maximaal"},{"min.","minimaal"},{"km/u","kilometer per uur"},{"km/h","kilometer per uur"}};
+static void say_words(struct output *b,const char *t)
+{
+    char w[WORD_LIMIT+1];
+    while(*t) {
+        size_t m=strcspn(t," ");
+        memcpy(w,t,m);w[m]=0;say(b,w,0);t+=m;if(*t){put(b," ");++t;}
+    }
+}
 static size_t abbreviation(struct output *b,const unsigned char *s)
 {
     for(size_t i=0;i<sizeof abbreviations/sizeof *abbreviations;++i) {
         const char *k=abbreviations[i].key;size_t n=0;
         while(k[n]&&lower(s[n])==k[n])++n;
         if(k[n]||letter(s[n])||digit(s[n]))continue;
-        char w[WORD_LIMIT+1];
-        for(const char *t=abbreviations[i].text;*t;) {
-            size_t m=strcspn(t," ");
-            memcpy(w,t,m);w[m]=0;say(b,w,0);t+=m;if(*t){put(b," ");++t;}
-        }
+        say_words(b,abbreviations[i].text);
         /* The last dot may also end the sentence. */
         if(k[n-1]=='.') {
             size_t j=n;while(space(s[j]))++j;
@@ -718,10 +747,67 @@ static void initials(struct output *b,const char *w)
     if(b->length&&b->text[b->length-1]==']')put(b," ");
     emit(b,p);
 }
+/* Dutch names for every symbol that the engine would otherwise read in German. */
 static const char *symbol(int c)
 {
-    switch(c){case '%':return "procent";case 128:return "euro";case '&':return "en";case '+':return "plus";case '=':return "is";case '@':return "apenstaartje";}
+    static const struct {int sign;const char *name;} signs[]={
+        {'%',"procent"},{128,"euro"},{'&',"en"},{'+',"plus"},{'=',"is"},{'@',"apenstaartje"},{'#',"hekje"},{'$',"dollar"},{'*',"sterretje"},
+        {'/',"slash"},{'\\',"backslash"},{'<',"kleiner dan"},{'>',"groter dan"},{'^',"dakje"},{'_',"laag streepje"},{'|',"verticale streep"},{'~',"tilde"},
+        {0xa2,"cent"},{0xa3,"pond"},{0xa5,"yen"},{0xa7,"paragraaf"},{0xa9,"copyright"},{0xae,"geregistreerd"},{0xb0,"graden"},{0xb1,"plusminus"},
+        {0xb2,"kwadraat"},{0xb3,"tot de derde"},{0xb5,"micro"},{0xbc,"een kwart"},{0xbd,"een half"},{0xbe,"drie kwart"},{0xd7,"keer"},{0xf7,"gedeeld door"}};
+    for(size_t i=0;i<sizeof signs/sizeof *signs;++i)if(signs[i].sign==c)return signs[i].name;
     return NULL;
+}
+/* A unit directly after a number: 5 km, 3kg, 20 m2. Returns its length. */
+static size_t measure(struct output *b,const unsigned char *s,size_t at)
+{
+    static const struct {const char *key,*text;} units_after[]={
+        {"km\262","vierkante kilometer"},{"km2","vierkante kilometer"},{"m\262","vierkante meter"},{"m2","vierkante meter"},{"m\263","kubieke meter"},{"m3","kubieke meter"},
+        {"cm\262","vierkante centimeter"},{"cm2","vierkante centimeter"},{"cm\263","kubieke centimeter"},{"cm3","kubieke centimeter"},
+        {"km","kilometer"},{"m","meter"},{"cm","centimeter"},{"mm","millimeter"},{"kg","kilo"},{"g","gram"},{"gr","gram"},{"mg","milligram"},
+        {"l","liter"},{"dl","deciliter"},{"cl","centiliter"},{"ml","milliliter"},{"kWh","kilowatt uur"},{"kW","kilowatt"},{"W","watt"},{"V","volt"},
+        {"Hz","hertz"},{"kHz","kilohertz"},{"MHz","megahertz"},{"GHz","gigahertz"},{"kB","kilobyte"},{"KB","kilobyte"},{"MB","megabyte"},{"GB","gigabyte"},{"TB","terabyte"},
+        {"Mb","megabit"},{"Gb","gigabit"},{"u","uur"},{"min","minuten"},{"sec","seconden"},{"\260C","graden celsius"},{"\260F","graden fahrenheit"}};
+    if(!at||!(digit(s[at-1])||(at>1&&space(s[at-1])&&digit(s[at-2]))))return 0;
+    for(size_t i=0;i<sizeof units_after/sizeof *units_after;++i) {
+        size_t n=strlen(units_after[i].key);
+        int next=strncmp((const char *)s+at,units_after[i].key,n)?'a':s[at+n];
+        if(letter(next)||digit(next)||apostrophe(next)||next=='/'||next==0xb2||next==0xb3)continue;
+        size_t d=at-(size_t)!digit(s[at-1]);
+        int one=s[d-1]=='1'&&(d==1||!(digit(s[d-2])||in(s[d-2],".,")));
+        const char *text=units_after[i].text;
+        say_words(b,one&&!strcmp(text,"minuten")?"minuut":one&&!strcmp(text,"seconden")?"seconde":text);return n;
+    }
+    return 0;
+}
+/* 24-12-2026, 24/12/2026 and 2026-12-24. Returns the length. */
+static size_t date(struct output *b,const unsigned char *s)
+{
+    static const char *const months[]={"januari","februari","maart","april","mei","juni","juli","augustus","september","oktober","november","december"};
+    unsigned part[3];size_t size[3],i=0;int mark=0;
+    for(int k=0;k<3;++k) {
+        size_t from=i;part[k]=0;
+        while(digit(s[i])&&i-from<5)part[k]=10*part[k]+(unsigned)(s[i++]-'0');
+        size[k]=i-from;
+        if(!size[k]||(k<2&&!in(s[i],"-/"))||(k==1&&s[i]!=mark))return 0;
+        if(k<2)mark=s[i++];
+    }
+    int iso=size[0]==4&&mark=='-';
+    unsigned day=part[iso?2:0],year=part[iso?0:2];
+    if(size[iso?0:2]!=4||size[iso?2:0]>2||size[1]>2||!day||day>31||!part[1]||part[1]>12||digit(s[i])||letter(s[i])||(in(s[i],"-/")&&digit(s[i+1])))return 0;
+    cardinal(b,day,0);put(b," ");say(b,months[part[1]-1],0);put(b," ");cardinal(b,year,0);
+    return i;
+}
+/* The second half of a telephone number: 020-1234567. */
+static size_t subscriber(struct output *b,const unsigned char *s,size_t at)
+{
+    size_t n=0,i=at;
+    while(digit(s[at+n]))++n;
+    if(n<6||n>8||!at||!in(s[at-1],"- "))return 0;
+    for(--i;i&&digit(s[i-1]);--i){}
+    if(s[i]!='0'||at-1-i<2||at-1-i>4||(i&&(letter(s[i-1])||in(s[i-1],".,:-/"))))return 0;
+    for(size_t k=0;k<n;++k){if(k)put(b," ");unit(b,(unsigned)(s[at+k]-'0'),0);}
+    return n;
 }
 
 /* Is s[from..to) the last word of a clause without any stressed word, as in
@@ -805,9 +891,10 @@ int reloq61_nl_text(const char *text,int tags,char **out,size_t **map)
             spell(&b,c);put(&b," ");++i;
         } else if(digit(c)||(c==128&&(digit(s[i+1])||(space(s[i+1])&&digit(s[i+2]))))) {
             if(c==128)while(!digit(s[i]))++i;
-            i+=number(&b,s+i,c==128);
+            if((used=c==128?0:date(&b,s+i))||(used=subscriber(&b,s,i)))i+=used;
+            else i+=number(&b,s+i,c==128);
             if(letter(s[i]))put(&b," ");
-        } else if(letter(c)&&(!i||!letter(s[i-1]))&&(used=abbreviation(&b,s+i))) {
+        } else if((letter(c)||c==0xb0)&&(!i||!letter(s[i-1]))&&((used=measure(&b,s,i))||(used=abbreviation(&b,s+i)))) {
             i+=used;
         } else if(letter(c)||(apostrophe(c)&&letter(s[i+1])&&(!i||!letter(s[i-1])))) {
             char w[WORD_LIMIT+1];int k=0,caps=1,raw=0;
@@ -843,7 +930,7 @@ int reloq61_nl_text(const char *text,int tags,char **out,size_t **map)
         } else {
             const char *name=symbol(c);
             ++i;
-            if(name){put(&b," ");say(&b,name,0);put(&b," ");}
+            if(name){put(&b," ");say_words(&b,name);put(&b," ");}
             /* A loose backtick would start an engine control. */
             else if(c=='?'&&question_word(s,from))put(&b,".");
             else append(&b,c=='`'||c=='-'||apostrophe(c)||c==160?" ":(const char *)s+from,1);
