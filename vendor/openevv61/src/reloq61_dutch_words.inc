@@ -336,3 +336,4 @@
 {"regelmatig","rex@lm'at@x"},{"regelmatige","rex@lm'at@x@"},{"onregelmatig",",Onrex@lm'at@x"},{"onregelmatige",",Onrex@lm'at@x@"},{"oudsher","Wtsh'Er"},{"gegevenslabel","x@x'ev@ns|l,eb@l"},
 {"gegevenstabel","x@x'ev@ns|tab,El"},{"gegevenspunt","x@x'ev@ns|p,Ynt"},{"gegevensmarkeringen","x@x'ev@ns|mark,erIG@n"},{"gegevensvalidatie","x@x'ev@ns|valid,atsi"},
 {"regelinspringing","r'ex@l|Inspr,IGIG"},{"regelinspringingen","r'ex@l|Inspr,IGIG@n"},
+{"den","d'En"},{"ff","'Ef@"},

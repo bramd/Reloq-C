@@ -777,7 +777,7 @@ static size_t number(struct output *b,const unsigned char *s,int money,size_t at
 }
 static const struct {const char *key,*text;} abbreviations[]={
     {"d.w.z.","dat wil zeggen"},{"o.a.","onder andere"},{"m.a.w.","met andere woorden"},{"i.v.m.","in verband met"},{"i.p.v.","in plaats van"},
-    {"t.o.v.","ten opzichte van"},{"a.u.b.","alstublieft"},{"n.v.t.","niet van toepassing"},{"z.o.z.","zie ommezijde"},{"t/m","tot en met"},{"mvg","met vriendelijke groet"},
+    {"t.o.v.","ten opzichte van"},{"a.u.b.","alstublieft"},{"n.v.t.","niet van toepassing"},{"z.o.z.","zie ommezijde"},{"t/m","tot en met"},{"mvg","met vriendelijke groet"},{"p.p.","per persoon"},{"e.a.","en anderen"},{"t.n.v.","ten name van"},{"z.g.a.n.","zo goed als nieuw"},{"t.e.a.b.","tegen elk aannemelijk bod"},{"afd.","afdeling"},{"art.","artikel"},
     {"dhr.","de heer"},{"mevr.","mevrouw"},{"mw.","mevrouw"},{"bijv.","bijvoorbeeld"},{"bv.","bijvoorbeeld"},{"enz.","enzovoort"},{"etc.","etcetera"},
     {"nr.","nummer"},{"blz.","bladzijde"},{"tel.","telefoon"},{"ca.","circa"},{"dr.","dokter"},{"prof.","professor"},{"incl.","inclusief"},{"excl.","exclusief"},{"max.","maximaal"},{"min.","minimaal"},{"m.b.t.","met betrekking tot"},{"t.a.v.","ten aanzien van"},{"z.s.m.","zo snel mogelijk"},{"o.l.v.","onder leiding van"},{"e.d.","en dergelijke"},{"a.s.","aanstaande"},{"jl.","jongstleden"},
     {"mr.","meester"},{"drs.","doctorandus"},{"ir.","ingenieur"},{"ing.","ingenieur"},{"vs.","versus"},{"st.","sint"},{"zgn.","zogenaamd"},{"resp.","respectievelijk"},{"i.o.","in opdracht"},{"t.z.t.","te zijner tijd"},{"b.v.","bijvoorbeeld"},{"evt.","eventueel"},{"m.n.","met name"},
@@ -854,7 +854,7 @@ static size_t measure(struct output *b,const unsigned char *s,size_t at)
         {"Hz","hertz"},{"kHz","kilohertz"},{"MHz","megahertz"},{"GHz","gigahertz"},{"kB","kilobyte"},{"KB","kilobyte"},{"MB","megabyte"},{"GB","gigabyte"},{"TB","terabyte"},
         {"Mb","megabit"},{"Gb","gigabit"},{"Mbps","megabit per seconde"},{"Gbps","gigabit per seconde"},{"Mbit","megabit"},{"ms","milliseconden"},
         {"jan","januari"},{"feb","februari"},{"mrt","maart"},{"apr","april"},{"aug","augustus"},{"sep","september"},{"sept","september"},{"okt","oktober"},{"nov","november"},{"dec","december"},{"u","uur"},{"min","minuten"},{"sec","seconden"},{"\260C","graden celsius"},{"\260F","graden fahrenheit"}};
-    if(!at||!(digit(s[at-1])||(at>1&&space(s[at-1])&&digit(s[at-2]))))return 0;
+    if(!at||!(digit(s[at-1])||(at>1&&space(s[at-1])&&(digit(s[at-2])||(s[at-2]>=0xbc&&s[at-2]<=0xbe)))))return 0;
     for(size_t i=0;i<sizeof units_after/sizeof *units_after;++i) {
         size_t n=strlen(units_after[i].key);
         int next=strncmp((const char *)s+at,units_after[i].key,n)?'a':s[at+n];
@@ -895,6 +895,10 @@ static size_t subscriber(struct output *b,const unsigned char *s,size_t at)
     while(digit(s[at+n]))++n;
     if(n<6||n>8||!at||!in(s[at-1],"- "))return 0;
     for(--i;i&&digit(s[i-1]);--i){}
+    if(i>1&&s[i-1]==' '&&at-1-i==1) {   /* +31 6 12345678 */
+        size_t k=i-1;while(k&&digit(s[k-1]))--k;
+        if(k&&s[k-1]=='+'){for(k=0;k<n;++k){if(k)put(b," ");unit(b,(unsigned)(s[at+k]-'0'),0);}return n;}
+    }
     if(s[i]!='0'||at-1-i<2||at-1-i>4||(i&&(letter(s[i-1])||in(s[i-1],".,:-/"))))return 0;
     for(size_t k=0;k<n;++k){if(k)put(b," ");unit(b,(unsigned)(s[at+k]-'0'),0);}
     return n;
@@ -973,6 +977,7 @@ static const char *sign(const unsigned char *s,size_t i)
     }
     if(s[i]=='-'&&digit(before)&&digit(next)) {   /* 10-12 uur, 19:00-21:30 */
         size_t j=i+1,k=i;
+        if(i>3&&strspn((const char *)s+i-4,"0123456789")==4&&(i==4||!digit(s[i-5]))&&strspn((const char *)s+j,"0123456789")==4&&in(s[i-4],"12")&&strncmp((const char *)s+i-4,(const char *)s+j,4)<0)return "tot";   /* 2024-2025 */
         if(hour_minutes(s+j)&&i>4&&s[i-3]=='.')return "tot";
         while(digit(s[j])||(in(s[j],":.")&&digit(s[j+1])))++j;
         while(k&&(digit(s[k-1])||s[k-1]==':'))--k;
@@ -988,7 +993,7 @@ static const char *sign(const unsigned char *s,size_t i)
         if(!space(before)||!space(next))return NULL;   /* Windows 10 x64 */
         while(i&&space(s[i-1]))--i;
         while(space(s[j]))++j;
-        return i&&digit(s[i-1])&&digit(s[j])?"keer":NULL;
+        return i&&digit(s[i-1])&&(digit(s[j])||s[j]==128)?"keer":NULL;
     }
     return NULL;
 }
@@ -1066,6 +1071,28 @@ static size_t fraction(struct output *b,const unsigned char *s,size_t at)
     return 3;
 }
 
+/* Trial: ik ben as ig ben, met twee with one t. Only across a space, never across a pause. */
+static void join_words(char *o,size_t *at,size_t n)
+{
+    static const char hard[]="ptkfs",soft[]="bdgvz";
+    for(char *g=o;(g=strstr(g,"] `["))&&g>o;++g) {
+        const char *h=strchr(hard,g[-1]);char *next=g+4;
+        if(!g[-1]||next[0]!='.'||!digit(next[1])||!next[2])continue;
+        if(h&&*h&&in(next[2],"bd")&&soft[h-hard]!=next[2]) {   /* the engine hardens every coda, so the softened sound opens the next word */
+            size_t from=(size_t)(g-1-o),to=(size_t)(next+2-o);
+            memmove(g-1,g,to-from-1);o[to-1]=soft[h-hard];
+            for(size_t i=0;i<=n;++i)if(at[i]>from&&at[i]<to)--at[i];
+            --g;continue;
+        }
+        if((g[-1]!=next[2]||!in(g[-1],"ptkfsxmnlr"))&&!(h&&*h&&in(next[2],"bd")))continue;
+        size_t r=(size_t)(g-1-o);
+        memmove(g-1,g,strlen(g)+1);
+        /* shortcut: rescans the whole map per join, index the map if long texts get slow */
+        for(size_t i=0;i<=n;++i)if(at[i]>r)--at[i];
+        --g;
+    }
+}
+
 int reloq61_nl_text(const char *text,int tags,char **out,size_t **map)
 {
     size_t n=strlen(text),*at=calloc(n+1,sizeof *at);
@@ -1135,6 +1162,7 @@ int reloq61_nl_text(const char *text,int tags,char **out,size_t **map)
         } else {
             const char *name=symbol(c);
             ++i;
+            if(name&&c>=0xbc&&c<=0xbe&&from&&digit(s[from-1])){put(&b," ");say(&b,"en",0);}   /* 2\275 */
             if(name){put(&b," ");say_words(&b,name);put(&b," ");}
             /* A loose backtick would start an engine control. */
             else if(c=='?'&&question_word(s,from))put(&b,".");
@@ -1154,5 +1182,7 @@ mapped:
     if(b.failed||!b.text){free(b.text);free(at);return -1;}
     const char *link=getenv("NL_RLINK");
     if(link&&atoi(link)==1&&!strstr(text,"`["))link_r(b.text,at,n); /* phonemes typed by the user stay as typed */
+    const char *join=getenv("NL_JOIN");
+    if(join&&atoi(join)==1&&b.length&&!strstr(text,"`["))join_words(b.text,at,n);
     *out=b.text;*map=at;return 0;
 }
