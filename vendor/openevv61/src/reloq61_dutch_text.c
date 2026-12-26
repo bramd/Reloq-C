@@ -757,7 +757,7 @@ static size_t number(struct output *b,const unsigned char *s,int money,size_t at
         size_t j=i;while(space(s[j]))++j;
         return hour_word(s+j)?j+3:i;
     }
-    if(zero||count>15) {
+    if(zero||count>(grouped||money?15:7)) {   /* order and customer numbers */
         for(size_t j=0;j<i;++j)if(digit(s[j])){if(j)put(b," ");unit(b,(unsigned)(s[j]-'0'),0);}
         return i;
     }
@@ -777,7 +777,7 @@ static size_t number(struct output *b,const unsigned char *s,int money,size_t at
 }
 static const struct {const char *key,*text;} abbreviations[]={
     {"d.w.z.","dat wil zeggen"},{"o.a.","onder andere"},{"m.a.w.","met andere woorden"},{"i.v.m.","in verband met"},{"i.p.v.","in plaats van"},
-    {"t.o.v.","ten opzichte van"},{"a.u.b.","alstublieft"},{"n.v.t.","niet van toepassing"},{"z.o.z.","zie ommezijde"},{"t/m","tot en met"},{"mvg","met vriendelijke groet"},{"p.p.","per persoon"},{"e.a.","en anderen"},{"t.n.v.","ten name van"},{"z.g.a.n.","zo goed als nieuw"},{"t.e.a.b.","tegen elk aannemelijk bod"},{"afd.","afdeling"},{"art.","artikel"},
+    {"t.o.v.","ten opzichte van"},{"a.u.b.","alstublieft"},{"n.v.t.","niet van toepassing"},{"z.o.z.","zie ommezijde"},{"t/m","tot en met"},{"mvg","met vriendelijke groet"},{"p.p.","per persoon"},{"d.d.","de dato"},{"p/w","per week"},{"p/m","per maand"},{"e.a.","en anderen"},{"t.n.v.","ten name van"},{"z.g.a.n.","zo goed als nieuw"},{"t.e.a.b.","tegen elk aannemelijk bod"},{"afd.","afdeling"},{"art.","artikel"},
     {"dhr.","de heer"},{"mevr.","mevrouw"},{"mw.","mevrouw"},{"bijv.","bijvoorbeeld"},{"bv.","bijvoorbeeld"},{"enz.","enzovoort"},{"etc.","etcetera"},
     {"nr.","nummer"},{"blz.","bladzijde"},{"tel.","telefoon"},{"ca.","circa"},{"dr.","dokter"},{"prof.","professor"},{"incl.","inclusief"},{"excl.","exclusief"},{"max.","maximaal"},{"min.","minimaal"},{"m.b.t.","met betrekking tot"},{"t.a.v.","ten aanzien van"},{"z.s.m.","zo snel mogelijk"},{"o.l.v.","onder leiding van"},{"e.d.","en dergelijke"},{"a.s.","aanstaande"},{"jl.","jongstleden"},
     {"mr.","meester"},{"drs.","doctorandus"},{"ir.","ingenieur"},{"ing.","ingenieur"},{"vs.","versus"},{"st.","sint"},{"zgn.","zogenaamd"},{"resp.","respectievelijk"},{"i.o.","in opdracht"},{"t.z.t.","te zijner tijd"},{"b.v.","bijvoorbeeld"},{"evt.","eventueel"},{"m.n.","met name"},
@@ -1025,6 +1025,13 @@ static const char *weekday(const unsigned char *s,size_t from,size_t to)
     if(d==7)return NULL;
     if(s[to]==' '&&digit(s[to+1])&&!in(w[0],"mdz"))return days[d][1];
     if(s[to]==' '&&digit(s[to+1])&&!strcmp(w,"za"))return days[d][1];
+    if(s[to]==' '&&digit(s[to+1])) {   /* ma 5 jan. */
+        i=to+1;while(digit(s[i]))++i;
+        if(s[i]==' '&&letter(s[i+1])&&letter(s[i+2])&&letter(s[i+3])) {
+            char m[3]={(char)lower(s[i+1]),(char)lower(s[i+2]),(char)lower(s[i+3])};
+            if(listed(m,3,"jan feb mrt maa apr mei jun jul aug sep okt nov dec"))return days[d][1];
+        }
+    }
     for(int side=0;side<2;++side) {
         int until=0;
         i=side?to:from;

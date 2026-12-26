@@ -337,3 +337,4 @@
 {"gegevenstabel","x@x'ev@ns|tab,El"},{"gegevenspunt","x@x'ev@ns|p,Ynt"},{"gegevensmarkeringen","x@x'ev@ns|mark,erIG@n"},{"gegevensvalidatie","x@x'ev@ns|valid,atsi"},
 {"regelinspringing","r'ex@l|Inspr,IGIG"},{"regelinspringingen","r'ex@l|Inspr,IGIG@n"},
 {"den","d'En"},{"ff","'Ef@"},
+{"sc\350ne","s'En@"},{"sc\350nes","s'En@s"},{"formaat","fOrm'at"},{"formaten","fOrm'at@n"},{"dato","d'ato"},
