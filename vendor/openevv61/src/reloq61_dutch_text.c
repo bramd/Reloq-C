@@ -139,6 +139,9 @@ static int letters(const char *w,char *o,char *wide)
         if(starts(s,"ssion")&&vl(s[5])){P('S');i+=3;continue;}
         if(!i&&starts(s,"ch")&&in(s[2],"aiou")&&!starts(s,"cha4")&&!starts(s,"chao")&&!starts(s,"chor")&&!starts(s,"chol")){P('S');i+=2;continue;}
         /* huishouden, mishandeld: two sounds; not fashion or bishop */
+        /* heengaan, wijngaard: ng is one sound only after a short vowel; bingo, mango have both */
+        if(i>1&&starts(s,"ng")&&((in(w[i-1],"aeou")&&w[i-1]==w[i-2])||starts(w+i-2,"ij")||starts(w+i-2,"ie")||starts(w+i-2,"oe"))){P('n');++i;continue;}
+        if(i>1&&starts(s,"ng")&&in(s[2],"ao")&&!s[3]){P('G');P('g');i+=2;continue;}
         if(i&&starts(s,"sh")&&(starts(s+1,"hou")||starts(s+1,"han")||starts(s+1,"hof")||starts(s+1,"hel")||starts(s+1,"hui")||starts(s+1,"haar")||starts(s+1,"hal")||starts(s+1,"hart")||starts(s+1,"hond")||starts(s+1,"hulp")||starts(s+1,"hoog"))){P('s');++i;continue;}
         if(starts(s,"sh")){P('S');i+=2;continue;}
         if(c=='h'&&i&&vl(w[i-1])&&!s[1]){++i;continue;}
@@ -542,10 +545,10 @@ static void analyse(const char *w,char *out,int depth)
             }
         }
         /* Nouns that start a compound, before any word: hersenschade, bijenzwerm. */
-        static const char *const first[]={"hersen","hoofd","water","winter","wapen","zomer","zonne","bijen","school","kinder","wereld","kerst","familie","klimaat","vakantie","internet","energie","natuur","milieu","drugs","super","kanker","jeugd","hand","land","zelf","wind","zand","deur","vuur","brand","slaap","apen","gas",NULL};
+        static const char *const first[]={"hersen","hoofd","water","winter","wapen","zomer","zonne","bijen","school","kinder","wereld","kerst","familie","klimaat","vakantie","internet","energie","natuur","milieu","drugs","super","kanker","jeugd","hand","land","zelf","wind","zand","deur","vuur","brand","slaap","apen","gas","open","stil","dicht","voort","hoog",NULL};
         for(int i=0;first[i];++i) {
             size_t m=strlen(first[i]);
-            if(!starts(w,first[i])||n<m+3||vl(w[m])||w[m]==w[m-1]||starts(w,"gast")||!full(w+m))continue;
+            if(!starts(w,first[i])||n<m+3||vl(w[m])||w[m]==w[m-1]||starts(w,"gast")||starts(w,"hoogte")||!full(w+m))continue;
             strcpy(part,first[i]);analyse(part,a,depth+1);analyse(w+m,b,depth+1);
             if(!strcmp(part,"hersen"))strcpy(a,"h'Ers@n");
             join(out,a,b,(ending(w,"ig")&&!ending(w,"tuig"))||ending(w,"ige")||ending(w,"lijk")||ending(w,"lijke")||
