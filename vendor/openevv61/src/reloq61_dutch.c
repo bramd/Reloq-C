@@ -48,12 +48,12 @@ static int limited(const char *name,int least,int most,int value)
     value=reloq61_nl_knob(name,value);
     return value<least?least:value>most?most:value;
 }
-/* Percentages chosen by ear on 24 December (samples 20 C, 21 B, 22 B, 26 D, 29 B, 31 C, 34 D and 35 C) and 26 December (blind set 44 C); all others keep the engine's value. */
+/* Percentages chosen by ear on 24 December (samples 20 C, 21 B, 22 B, 26 D, 29 B, 31 C, 34 D and 35 C) and 26 December (blind sets 44 C, 69 A, 70 C and 72 C); all others keep the engine's value. */
 static int chosen(const char *name)
 {
     static const struct {const char *name;int percent;} by_ear[]={{"NL_UI2",112},{"NL_UI2END",87},{"NL_EE1",108},{"NL_EE1END",85},
         {"NL_ENMLEN",65},{"NL_JREL",25},{"NL_JLEN",75},{"NL_IELEN",120},{"NL_IEILEN",135},{"NL_W2FRONT",170},{"NL_WGLIDE",60},{"NL_WINTO",60},
-        {"NL_GLEN",75},{"NL_EU1",112},{"NL_EU1END",85},{"NL_EU2",110},{"NL_EU2END",120},{"NL_L2",62}};
+        {"NL_GLEN",75},{"NL_EU1",112},{"NL_EU1END",85},{"NL_EU2",110},{"NL_EU2END",120},{"NL_L2",62},{"NL_STOPINTO",40}};
     for(size_t i=0;i<sizeof by_ear/sizeof *by_ear;++i)if(!strcmp(name,by_ear[i].name))return by_ear[i].percent;
     return 100;
 }
@@ -74,13 +74,6 @@ static int prior(delta_state *d,const struct reloq61_spr_phone *p,struct reloq61
     if(!node)return 0;
     *out=(struct reloq61_spr_phone){node,EVV_AT(const int32_t *,node)[1]&~3};
     return out->after!=0;
-}
-/* 100 up to speed 60, 0 from 90: in fast speech a fade and shorter silences cost words. */
-static int unhurried(void *state)
-{
-    int32_t factor;
-    memcpy(&factor,(const unsigned char *)state+DG_BASE+464,sizeof factor);   /* duration percentage of this word */
-    return factor>=800000?100:factor<=450000?0:(factor-450000)/3500;
 }
 static int is_vowel(delta_state *d,const struct reloq61_spr_phone *p)
 {unsigned name=reloq61_spr_feature(d,p,0);return name>=28&&name<=50;}
@@ -144,8 +137,6 @@ void reloq61_nl_consonant(void *state,int32_t at,int32_t *length,int16_t *burst)
         if(final_en(state,&p,name))*length=(int32_t)((int64_t)*length*limited("NL_ENLEN",30,100,75)/100);
         if(name==10)*length=(int32_t)((int64_t)*length*reloq61_nl_knob("NL_ZLEN",105)/100);
         if(name==14)*length=scaled(*length,"NL_GLEN",50,120);
-        if((name==1||name==3||name==5)&&prior(state,&p,&left)&&is_vowel(state,&left)&&!reloq_dede61_begins_word(state,&p)&&(after<28||after>50))
-            *length-=(int32_t)((int64_t)*length*(100-limited("NL_STOPLEN",40,130,70))*unhurried(state)/10000);
         *length=(int32_t)((int64_t)*length*trial("LEN",name,40,180,100)/100);
     }
     if(getenv("NL_TRACE"))fprintf(stderr,"C %u %d>%d burst %d>%d\n",name,was/10000,*length/10000,release,*burst);
@@ -423,16 +414,6 @@ int reloq61_nl_trill(void *state,int32_t at,int16_t stream,int16_t value,int32_t
             reloq61_submit_interval(state,stream,level(&fall,from),from,to);
             return 1;
         }
-    }
-    /* The engine keeps a vowel at full strength until a stop shuts it off at once; people let it die away.
-     * Chosen by ear with NL_STOPLEN: blind sets 52 A and 53 B. */
-    int glide=(name==26||name==27)&&prior(state,&p,&left)&&is_vowel(state,&left)&&!reloq_dede61_begins_word(state,&p);
-    int drop=after==1||after==3||after==5?limited("NL_STOPFADE",0,24,18)*unhurried(state)/100:0;
-    if(drop&&from==to&&from>first&&value>=30&&(is_vowel(state,&p)||glide)) {
-        int32_t span=from-first<600000?(from-first)/2:300000;
-        reloq61_submit_interval(state,stream,value,from-span,from-span);
-        reloq61_submit_interval(state,stream,(int16_t)(value-drop),from,to);
-        return 1;
     }
     if(softer) {
         reloq61_submit_interval(state,stream,value,from,to);
