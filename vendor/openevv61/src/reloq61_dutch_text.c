@@ -142,7 +142,7 @@ static int letters(const char *w,char *o,char *wide)
         /* heengaan, wijngaard: ng is one sound only after a short vowel; bingo, mango have both */
         if(i>1&&starts(s,"ng")&&((in(w[i-1],"aeou")&&w[i-1]==w[i-2])||starts(w+i-2,"ij")||starts(w+i-2,"ie")||starts(w+i-2,"oe"))){P('n');++i;continue;}
         if(i>1&&starts(s,"ng")&&in(s[2],"ao")&&!s[3]){P('G');P('g');i+=2;continue;}
-        if(i&&starts(s,"sh")&&(starts(s+1,"hou")||starts(s+1,"han")||starts(s+1,"hof")||starts(s+1,"hel")||starts(s+1,"hui")||starts(s+1,"haar")||starts(s+1,"hal")||starts(s+1,"hart")||starts(s+1,"hond")||starts(s+1,"hulp")||starts(s+1,"hoog"))){P('s');++i;continue;}
+        if(i&&starts(s,"sh")&&(starts(s+1,"hou")||starts(s+1,"han")||starts(s+1,"hof")||starts(s+1,"hel")||starts(s+1,"herk")||starts(s+1,"heren")||starts(s+1,"hui")||starts(s+1,"haar")||starts(s+1,"hal")||starts(s+1,"hart")||starts(s+1,"hond")||starts(s+1,"hulp")||starts(s+1,"hoog"))){P('s');++i;continue;}
         if(starts(s,"sh")){P('S');i+=2;continue;}
         if(c=='h'&&i&&vl(w[i-1])&&!s[1]){++i;continue;}
         if(starts(s,"sj")){P('S');i+=2;continue;}
@@ -552,7 +552,7 @@ static void analyse(const char *w,char *out,int depth)
             }
         }
         /* Nouns that start a compound, before any word: hersenschade, bijenzwerm. */
-        static const char *const first[]={"hersen","radio","media","video","heren","bloed","brood","vast","los","vrij","rond","recht","bloot","schoon","kwijt","zoek","cookie","klanten","batterij","gegevens","virus","proef","netwerk","contact","browser","wachtwoord","gebruikers","feedback","laptop","internet","beveiligings","facebook","youtube","google","software","computer","standaard","status","account","telefoon","tekst","focus","menu","data","taal","start","thuis","koppeling","keuze","webshop","hoofd","water","winter","wapen","zomer","zonne","bijen","school","kinder","wereld","kerst","familie","klimaat","vakantie","internet","energie","natuur","milieu","drugs","super","kanker","jeugd","hand","land","zelf","wind","zand","deur","vuur","brand","slaap","apen","gas","open","stil","dicht","voort","hoog",NULL};
+        static const char *const first[]={"hersen","braille","blader","systeem","regel","commando","document","lettertype","toetsenbord","spraak","scherm","alinea","symbool","radio","media","video","heren","bloed","brood","vast","los","vrij","rond","recht","bloot","schoon","kwijt","zoek","cookie","klanten","batterij","gegevens","virus","proef","netwerk","contact","browser","wachtwoord","gebruikers","feedback","laptop","internet","beveiligings","facebook","youtube","google","software","computer","standaard","status","account","telefoon","tekst","focus","menu","data","taal","start","thuis","koppeling","keuze","webshop","hoofd","water","winter","wapen","zomer","zonne","bijen","school","kinder","wereld","kerst","familie","klimaat","vakantie","internet","energie","natuur","milieu","drugs","super","kanker","jeugd","hand","land","zelf","wind","zand","deur","vuur","brand","slaap","apen","gas","open","stil","dicht","voort","hoog",NULL};
         for(int i=0;first[i];++i) {
             size_t m=strlen(first[i]);
             if(!starts(w,first[i])||n<m+3||vl(w[m])||w[m]==w[m-1]||starts(w,"gast")||starts(w,"hoogte")||!full(w+m))continue;
@@ -707,16 +707,48 @@ static int hour_word(const unsigned char *s)
     while(space(*s))++s;
     return lower(s[0])=='u'&&lower(s[1])=='u'&&lower(s[2])=='r'&&!letter(s[3]);
 }
-static size_t number(struct output *b,const unsigned char *s,int money)
+static int hour_minutes(const unsigned char *s)   /* length of 9.00 or 17.30 */
+{
+    size_t n=digit(s[1])?2:1;
+    return digit(s[0])&&(n==1||s[0]<'3')&&s[n]=='.'&&s[n+1]<'6'&&digit(s[n+1])&&digit(s[n+2])&&!digit(s[n+3])?(int)n+3:0;
+}
+/* Decimals have a comma, so 9.30 after om, van or tot and in 9.00-17.30 is a time. */
+static int dotted_time(const unsigned char *s,size_t at,size_t i)
+{
+    if(!hour_minutes(s)||(s[i+3]=='.'&&digit(s[i+4])))return 0;
+    if(s[i+3]=='-'&&hour_minutes(s+i+4))return 1;
+    if(at>4&&s[-1]=='-'&&digit(s[-2])&&digit(s[-3])&&s[-4]=='.')return 1;
+    char w[8];size_t k=at,n=0;const unsigned char *text=s-at;
+    while(k&&space(text[k-1]))--k;
+    size_t end=k;while(k&&letter(text[k-1]))--k;
+    if(end==at||end-k>5)return 0;
+    for(;k<end;++k)w[n++]=(char)lower(text[k]);
+    return n&&listed(w,n,"om van tot vanaf rond");
+}
+/* 1.250.000, but neither 192.168.178.1 nor 192.168.100.200 */
+static int thousands(const unsigned char *s)
+{
+    int groups=1,small=1;size_t i=0;
+    for(;;++groups) {
+        size_t from=i;unsigned v=0;
+        while(digit(s[i])&&i-from<4)v=10*v+(unsigned)(s[i++]-'0');
+        if(i-from>3||(groups>1&&i-from!=3))return 0;
+        small&=v<256;
+        if(s[i]!='.'||!digit(s[i+1]))return groups>1&&!(groups==4&&small);
+        ++i;
+    }
+}
+/* at: place of s in the text, for what stands before it */
+static size_t number(struct output *b,const unsigned char *s,int money,size_t at)
 {
     size_t i=0,count=0;unsigned long long v=0;
     int zero=s[0]=='0'&&digit(s[1]);
-    while(digit(s[i])||(s[i]=='.'&&count&&digit(s[i+1])&&digit(s[i+2])&&digit(s[i+3])&&!digit(s[i+4])&&
-          !(s[i+4]=='.'&&digit(s[i+5])&&!(digit(s[i+6])&&digit(s[i+7])&&!digit(s[i+8]))))) {   /* 192.168.1.37 has no thousands */
+    int grouped=!(at>1&&s[-1]=='.'&&digit(s[-2]))&&thousands(s);
+    while(digit(s[i])||(grouped&&s[i]=='.'&&count&&digit(s[i+1])&&digit(s[i+2])&&digit(s[i+3]))) {
         if(digit(s[i])){if(count<16)v=10*v+(unsigned)(s[i]-'0');++count;}
         ++i;
     }
-    if(count<3&&(s[i]==':'||s[i]=='.')&&s[i+1]<'6'&&digit(s[i+1])&&digit(s[i+2])&&!digit(s[i+3])&&s[i+3]!=':'&&(s[i]==':'||hour_word(s+i+3))) {
+    if(count<3&&(s[i]==':'||s[i]=='.')&&s[i+1]<'6'&&digit(s[i+1])&&digit(s[i+2])&&!digit(s[i+3])&&s[i+3]!=':'&&(s[i]==':'||hour_word(s+i+3)||dotted_time(s,at,i))) {
         unsigned minutes=(unsigned)(10*(s[i+1]-'0')+s[i+2]-'0');
         cardinal(b,v,0);put(b," ");say(b,"uur",0);
         if(minutes){put(b," ");cardinal(b,minutes,0);}
@@ -782,17 +814,20 @@ static void spell(struct output *b,int c)
     f=f=='E'||f=='1'||f=='2'?'e':f=='3'?'i':f=='4'?'o':f=='5'?'u':f;
     if(f>='a'&&f<='z')emit(b,names[f-'a']);
 }
-/* tv, sms, NVDA: one word with the stress on the last letter */
+/* tv, sms, NVDA: one word with the stress on the last letter; cd's and pc'tje keep their ending */
 static void initials(struct output *b,const char *w)
 {
-    char p[PHONES];int k=0;
-    for(size_t n=strlen(w);*w;++w) {
-        int f=fold((unsigned char)*w);
+    static const char *const endings[][2]={{"'s","s"},{"'en","@n"},{"'er","@r"},{"'ers","@rs"},{"'je","j@"},{"'jes","j@s"},{"'tje","tj@"},{"'tjes","tj@s"}};
+    char p[PHONES];int k=0;size_t n=strlen(w),e=0;const char *tail=strchr(w,'\'');
+    if(tail){while(e<8&&strcmp(tail,endings[e][0]))++e;if(e<8)n=(size_t)(tail-w);else tail=NULL;}
+    for(size_t i=0;i<n;++i) {
+        int f=fold((unsigned char)w[i]);
         if(f<'a'||f>'z')continue;
-        for(const char *q=names[f-'a'];*q&&k<PHONES-3;++q)p[k++]=*q=='\''&&w[1]&&n>1?',':*q;
-        if(w[1])p[k++]='|';
+        for(const char *q=names[f-'a'];*q&&k<PHONES-8;++q)p[k++]=*q=='\''&&i+1<n?',':*q;
+        if(i+1<n)p[k++]='|';
     }
     p[k]=0;
+    if(tail)strcat(p,endings[e][1]);
     if(b->length&&b->text[b->length-1]==']')put(b," ");
     emit(b,p);
 }
@@ -803,7 +838,8 @@ static const char *symbol(int c)
         {'%',"procent"},{128,"euro"},{'&',"en"},{'+',"plus"},{'=',"is"},{'@',"apenstaartje"},{'#',"hekje"},{'$',"dollar"},{'*',"sterretje"},
         {'/',"slash"},{'\\',"backslash"},{'<',"kleiner dan"},{'>',"groter dan"},{'^',"dakje"},{'_',"laag streepje"},{'|',"verticale streep"},{'~',"tilde"},
         {0xa2,"cent"},{0xa3,"pond"},{0xa5,"yen"},{0xa7,"paragraaf"},{0xa9,"copyright"},{0xae,"geregistreerd"},{0xb0,"graden"},{0xb1,"plusminus"},
-        {0xb2,"kwadraat"},{0xb3,"tot de derde"},{0xb5,"micro"},{0xbc,"een kwart"},{0xbd,"een half"},{0xbe,"drie kwart"},{0xd7,"keer"},{0xf7,"gedeeld door"}};
+        {0xb2,"kwadraat"},{0xb3,"tot de derde"},{0xb5,"micro"},{0xbc,"een kwart"},{0xbd,"een half"},{0xbe,"drie kwart"},{0xd7,"keer"},{0xf7,"gedeeld door"},
+        {0x89,"promille"},{0x98,"tilde"},{0xa4,"valutateken"},{0xa6,"verticale streep"},{0xa8,"trema"},{0xac,"niet"},{0xb6,"alinea"},{0xb9,"tot de eerste"}};
     for(size_t i=0;i<sizeof signs/sizeof *signs;++i)if(signs[i].sign==c)return signs[i].name;
     return NULL;
 }
@@ -829,6 +865,7 @@ static size_t measure(struct output *b,const unsigned char *s,size_t at)
         say_words(b,one&&!strcmp(text,"minuten")?"minuut":one&&!strcmp(text,"seconden")?"seconde":text);
         /* 23 dec. t/m: the dot ends the short form, not the sentence */
         const unsigned char *dot=s+at+n;
+        if(!listed(units_after[i].key,n,"jan feb mrt apr aug sep sept okt nov dec"))return n;
         return n+(dot[0]=='.'&&dot[1]==' '&&((letter(dot[2])&&dot[2]==lower(dot[2]))||digit(dot[2])));
     }
     return 0;
@@ -936,6 +973,7 @@ static const char *sign(const unsigned char *s,size_t i)
     }
     if(s[i]=='-'&&digit(before)&&digit(next)) {   /* 10-12 uur, 19:00-21:30 */
         size_t j=i+1,k=i;
+        if(hour_minutes(s+j)&&i>4&&s[i-3]=='.')return "tot";
         while(digit(s[j])||(in(s[j],":.")&&digit(s[j+1])))++j;
         while(k&&(digit(s[k-1])||s[k-1]==':'))--k;
         return j-i<7&&i-k<6&&(hour_word(s+j)||(i-k>3&&s[i-3]==':'&&s[j-3]==':'))?"tot":NULL;
@@ -946,7 +984,8 @@ static const char *sign(const unsigned char *s,size_t i)
     }
     if(s[i]=='x') {
         size_t j=i+1;
-        if(digit(before)&&!letter(next)&&!digit(next))return "keer";   /* 2x per dag */
+        if(digit(before))return !letter(next)&&(before!='0'||(i>1&&digit(s[i-2])))?"keer":NULL;   /* 3x3, 2x per dag, not 0x10 */
+        if(!space(before)||!space(next))return NULL;   /* Windows 10 x64 */
         while(i&&space(s[i-1]))--i;
         while(space(s[j]))++j;
         return i&&digit(s[i-1])&&digit(s[j])?"keer":NULL;
@@ -954,26 +993,90 @@ static const char *sign(const unsigned char *s,size_t i)
     return NULL;
 }
 
-/* Willem III, Lodewijk XIV: only after a name, so that a loose II or an abbreviation stays spelled. */
-static unsigned roman(const unsigned char *s,size_t from,size_t to)
+/* Willem III is de derde, Wereldoorlog II is twee, anything else (IV-infuus) stays spelled. Returns 1 for the ordinal, 2 for the cardinal. */
+static int roman(const unsigned char *s,size_t from,size_t to,unsigned *value)
 {
-    static const char *const names[]={"II","III","IV","VI","VII","VIII","IX","XI","XII","XIII","XIV","XV","XVI","XVII","XVIII"};
-    static const unsigned char worth[]={2,3,4,6,7,8,9,11,12,13,14,15,16,17,18};
-    size_t i=from;
-    if(i<2||s[i-1]!=' '||!letter(s[i-2]))return 0;
+    static const char *const numerals[]={"I","II","III","IV","V","VI","VII","VIII","IX","X","XI","XII","XIII","XIV","XV","XVI","XVII","XVIII","XIX","XX","XXI","XXII","XXIII"};
+    char w[16];size_t i=from,k=0,n=0;
+    if(i<2||s[i-1]!=' '||s[to]=='-'||(to-from==1&&s[to]=='.'&&s[to+1]==' '&&letter(s[to+2])))return 0;
+    while(k<sizeof numerals/sizeof *numerals&&(strlen(numerals[k])!=to-from||strncmp((const char *)s+from,numerals[k],to-from)))++k;
+    if(k==sizeof numerals/sizeof *numerals)return 0;
+    *value=(unsigned)k+1;
     for(--i;i&&letter(s[i-1]);--i){}
-    if(s[i]==lower(s[i])||s[i+1]!=lower(s[i+1]))return 0;
-    for(size_t k=0;k<sizeof worth;++k)if(strlen(names[k])==to-from&&!strncmp((const char *)s+from,names[k],to-from))return worth[k];
-    return 0;
+    if(from-1-i>=sizeof w)return 0;
+    for(;i<from-1;++i)w[n++]=(char)lower(s[i]);
+    if(listed(w,n,"willem lodewijk karel filips philips frederik hendrik jacobus johannes paulus pius benedictus leo gregorius clemens innocentius urbanus alexander peter nicolaas george edward richard charles elizabeth elisabeth napoleon otto ramses catharina boudewijn albert leopold christiaan gustaaf floris reinoud dirk constantijn franciscus"))return 1;
+    if(listed(w,n,"wereldoorlog hoofdstuk deel"))return 2;
+    return to-from>1&&listed(w,n,"type bijlage fase klasse groep artikel boek titel tabel categorie")?2:0;
+}
+/* ma, di, wo ... only beside another day (ma t/m vr) or before a figure (za 9-17 uur): zo and ma are words too. */
+static const char *weekday(const unsigned char *s,size_t from,size_t to)
+{
+    static const char *const days[][2]={{"ma","maandag"},{"di","dinsdag"},{"wo","woensdag"},{"do","donderdag"},{"vr","vrijdag"},{"za","zaterdag"},{"zo","zondag"}};
+    char w[3]={0},v[3]={0};size_t d=0,i;
+    if(to-from!=2)return NULL;
+    w[0]=(char)lower(s[from]);w[1]=(char)lower(s[from+1]);
+    while(d<7&&strcmp(w,days[d][0]))++d;
+    if(d==7)return NULL;
+    if(s[to]==' '&&digit(s[to+1])&&!in(w[0],"mdz"))return days[d][1];
+    if(s[to]==' '&&digit(s[to+1])&&!strcmp(w,"za"))return days[d][1];
+    for(int side=0;side<2;++side) {
+        int until=0;
+        i=side?to:from;
+        for(int word=0;word<2;++word) {
+            size_t a,z;
+            if(side){while(s[i]&&in(s[i]," ,-"))++i;a=i;while(letter(s[i])||s[i]=='/')++i;z=i;}
+            else{while(i&&in(s[i-1]," ,-"))--i;z=i;while(i&&(letter(s[i-1])||s[i-1]=='/'))--i;a=i;}
+            if(z-a==3&&(!strncmp((const char *)s+a,"t/m",3)||!strncmp((const char *)s+a,"tot",3))){until=1;continue;}
+            if(z-a!=2)break;
+            v[0]=(char)lower(s[a]);v[1]=(char)lower(s[a+1]);
+            if(!strcmp(v,"en"))continue;
+            for(size_t k=0;k<7;++k)if(k!=d&&!strcmp(v,days[k][0])&&(until||!(d%6==0&&k%6==0)))return days[d][1];   /* pa en ma, zo */
+            break;
+        }
+    }
+    return NULL;
+}
+/* NL91 ABNA 0417 1643 00, sign by sign with a pause between the groups */
+static size_t iban(struct output *b,const unsigned char *s)
+{
+    size_t i=0;
+    for(const char *f="AA00AAAA0000000000";*f;++f,++i) {
+        if(i&&s[i]==' ')++i;
+        if(*f=='0'?!digit(s[i]):s[i]<'A'||s[i]>'Z')return 0;
+    }
+    if(letter(s[i])||digit(s[i]))return 0;
+    for(size_t k=0;k<i;++k){if(s[k]==' ')put(b,",");else{if(k)put(b," ");spell(b,s[k]);}}
+    return i;
+}
+/* 1/3 deel, 3/4 liter; a bare 1/3 can be a date or a page */
+static size_t fraction(struct output *b,const unsigned char *s,size_t at)
+{
+    char w[12];size_t n=0;
+    if((at&&(digit(s[at-1])||in(s[at-1],"/.,-")))||s[at+1]!='/'||s[at+2]<'2'||!digit(s[at+2])||s[at]>=s[at+2]||s[at]=='0'||s[at+3]!=' ')return 0;
+    while(letter(s[at+4+n])&&n<sizeof w){w[n]=(char)lower(s[at+4+n]);++n;}
+    if(n==sizeof w||!n||!listed(w,n,"deel van liter kop kopje eetlepel theelepel el tl kilo kg l uur jaar"))return 0;
+    int said=s[at]=='1'&&at>3&&s[at-1]==' '&&lower(s[at-4])=='e'&&s[at-3]=='e'&&s[at-2]=='n';   /* een 1/3 deel */
+    if(s[at+2]=='2')say_words(b,said?"halve":"een halve");
+    else {
+        if(said){}else if(s[at]=='1')say(b,"een",0);else cardinal(b,(unsigned)(s[at]-'0'),0);
+        put(b," ");
+        if(s[at+2]=='4')say(b,"kwart",0);else cardinal(b,(unsigned)(s[at+2]-'0'),1);
+    }
+    return 3;
 }
 
 int reloq61_nl_text(const char *text,int tags,char **out,size_t **map)
 {
-    const unsigned char *s=(const unsigned char *)text;
     size_t n=strlen(text),*at=calloc(n+1,sizeof *at);
+    unsigned char *s=malloc(n+1);
     struct output b={0};
     int spelling=0;
-    if(!at)return -1;
+    if(!at||!s){free(at);free(s);return -1;}
+    for(size_t i=0;i<=n;++i) {
+        int c=(unsigned char)text[i];
+        s[i]=(unsigned char)(c==0x96||c==0x97?'-':c==0x8a?'S':c==0x9a?'s':c==0x8e?'Z':c==0x9e?'z':c==0x9f?'Y':c==0x8c?0xd6:c==0x9c?0xf6:c);
+    }
     for(size_t i=0;i<n&&!b.failed;) {
         size_t from=i,old=b.length,used;int c=s[i];
         struct reloq_inline_tag tag=tags?reloq_inline_tag_read(s+i,n-i,1):(struct reloq_inline_tag){0};
@@ -985,9 +1088,11 @@ int reloq61_nl_text(const char *text,int tags,char **out,size_t **map)
             spell(&b,c);put(&b," ");++i;
         } else if(digit(c)||(c==128&&(digit(s[i+1])||(space(s[i+1])&&digit(s[i+2]))))) {
             if(c==128)while(!digit(s[i]))++i;
-            if((used=c==128?0:date(&b,s+i))||(used=subscriber(&b,s,i)))i+=used;
-            else i+=number(&b,s+i,c==128);
+            if((used=c==128?0:date(&b,s+i))||(used=c==128?0:fraction(&b,s,i))||(used=subscriber(&b,s,i)))i+=used;
+            else i+=number(&b,s+i,c==128,i);
             if(letter(s[i]))put(&b," ");
+        } else if(!spelling&&c>='A'&&c<='Z'&&(!i||!letter(s[i-1]))&&(used=iban(&b,s+i))) {
+            i+=used;
         } else if(!spelling&&sign(s,i)) {
             put(&b," ");say_words(&b,sign(s,i));put(&b," ");++i;
         } else if((letter(c)||c==0xb0)&&(!i||!letter(s[i-1]))&&((used=measure(&b,s,i))||(used=abbreviation(&b,s+i)))) {
@@ -996,7 +1101,8 @@ int reloq61_nl_text(const char *text,int tags,char **out,size_t **map)
             char w[WORD_LIMIT+1];int k=0,caps=1,raw=0;
             size_t j=i;
             char exact[WORD_LIMIT+1];
-            while(j<n&&k<WORD_LIMIT&&(letter(s[j])||(apostrophe(s[j])&&letter(s[j+1])))) {
+            while(j<n&&k<WORD_LIMIT&&(letter(s[j])||((apostrophe(s[j])||s[j]==0xad)&&letter(s[j+1])))) {
+                if(s[j]==0xad){++j;continue;}   /* a soft hyphen only marks where the line may break */
                 if(s[j]!=lower(s[j])||apostrophe(s[j])){}else caps=0;
                 exact[k]=(char)(apostrophe(s[j])?'\'':lower(s[j]));
                 w[k++]=(char)(apostrophe(s[j])?'\'':fold(s[j]));++j;
@@ -1008,8 +1114,9 @@ int reloq61_nl_text(const char *text,int tags,char **out,size_t **map)
                 put(&b,"]");goto mapped;
             }
             int alone=!strchr(text,'`')&&only_function_words(s,from,i);
-            unsigned nth=caps?roman(s,from,i):0;
-            if(nth){say(&b,"de",0);put(&b," ");cardinal(&b,nth,1);}
+            unsigned nth=0;int order=caps?roman(s,from,i,&nth):0;const char *day=weekday(s,from,i);
+            if(order){if(order==1){say(&b,"de",0);put(&b," ");}cardinal(&b,nth,order==1);}
+            else if(day)say(&b,day,0);
             else if(raw==1&&lower(c)!='u')spell(&b,c);
             else if(known(exact)){b.running=1;say(&b,exact,alone);b.running=0;}
             else if(!has_vowel(w)||(caps&&raw>1&&(raw<4||!onset(w))))
@@ -1031,13 +1138,19 @@ int reloq61_nl_text(const char *text,int tags,char **out,size_t **map)
             if(name){put(&b," ");say_words(&b,name);put(&b," ");}
             /* A loose backtick would start an engine control. */
             else if(c=='?'&&question_word(s,from))put(&b,".");
-            else append(&b,c=='`'||c=='-'||apostrophe(c)||c==160?" ":(const char *)s+from,1);
+            /* A spaced dash and an ellipsis are pauses. */
+            else if((c==0x85&&from)||(c=='-'&&from>1&&space(s[from-1])&&space(s[from+1])&&(letter(s[from-2])||digit(s[from-2]))))put(&b,",");
+            /* Any other sign against a phoneme group would make the engine read the group out as text. */
+            else if(c<' '||in(c," .,!?:;"))append(&b,(const char *)s+from,1);
+            else if(c=='('||c==')'){put(&b," ");append(&b,(const char *)s+from,1);put(&b," ");}
+            else put(&b," ");
         }
 mapped:
         at[from]=old;
         for(size_t k=from+1;k<=i;++k)at[k]=b.length;
     }
     if(!b.text)b.text=calloc(1,1);
+    free(s);
     if(b.failed||!b.text){free(b.text);free(at);return -1;}
     const char *link=getenv("NL_RLINK");
     if(link&&atoi(link)==1&&!strstr(text,"`["))link_r(b.text,at,n); /* phonemes typed by the user stay as typed */
