@@ -48,12 +48,12 @@ static int limited(const char *name,int least,int most,int value)
     value=reloq61_nl_knob(name,value);
     return value<least?least:value>most?most:value;
 }
-/* Percentages chosen by ear on 24 December (samples 20 C, 21 B, 22 B, 26 D, 29 B, 31 C, 34 D and 35 C); all others keep the engine's value. */
+/* Percentages chosen by ear on 24 December (samples 20 C, 21 B, 22 B, 26 D, 29 B, 31 C, 34 D and 35 C) and 26 December (blind set 44 C); all others keep the engine's value. */
 static int chosen(const char *name)
 {
     static const struct {const char *name;int percent;} by_ear[]={{"NL_UI2",112},{"NL_UI2END",87},{"NL_EE1",108},{"NL_EE1END",85},
         {"NL_ENMLEN",65},{"NL_JREL",25},{"NL_JLEN",75},{"NL_IELEN",120},{"NL_IEILEN",135},{"NL_W2FRONT",170},{"NL_WGLIDE",60},{"NL_WINTO",60},
-        {"NL_GLEN",75},{"NL_EU1",112},{"NL_EU1END",85},{"NL_EU2",110},{"NL_EU2END",120}};
+        {"NL_GLEN",75},{"NL_EU1",112},{"NL_EU1END",85},{"NL_EU2",110},{"NL_EU2END",120},{"NL_L2",62}};
     for(size_t i=0;i<sizeof by_ear/sizeof *by_ear;++i)if(!strcmp(name,by_ear[i].name))return by_ear[i].percent;
     return 100;
 }
@@ -263,7 +263,8 @@ static int rolls_on(void *state,const struct reloq61_spr_phone *r)
  * Context: 1 before r, 2 first part of a diphthong, 3 second part of it, 0 elsewhere. */
 static void trial_tones(unsigned name,unsigned before,unsigned after,int16_t *f)
 {
-    if(!getenv("NL_FIT"))return;
+    static const int eu[]={112,103,97,95,115,109};   /* chosen by ear, blind set 43 A */
+    if(!getenv("NL_FIT")&&name!=41)return;
     unsigned context=after==25||(after==15&&name==37)?1:(name==31||name==42)&&after==26?2:name==34&&after==27?2:
         (name==26&&(before==31||before==42))||(name==27&&before==34)?3:0;
     /* The second part of ij and of ui is the same phone, so the first part tells them apart. */
@@ -271,7 +272,7 @@ static void trial_tones(unsigned name,unsigned before,unsigned after,int16_t *f)
     for(int k=0;k<6;++k) {
         char knob[24];
         snprintf(knob,sizeof knob,"NL_T%uC%uP%d",key,context,k);
-        int percent=limited(knob,50,180,100),at=k/2*4+k%2*2;
+        int own=key==41&&!context?eu[k]:100,percent=getenv("NL_FIT")?limited(knob,50,180,own):own,at=k/2*4+k%2*2;
         if(percent==100||f[at-k%2*2]<=0)continue;
         /* Without an end of its own a tone stays level. */
         int from=k%2&&f[at]<=0?f[at-2]:f[at];
@@ -382,7 +383,7 @@ int reloq61_nl_trill(void *state,int32_t at,int16_t stream,int16_t value,int32_t
         name==34&&after!=26&&after!=27?limited("NL_ASOFT",0,8,0):name==8?-limited("NL_VVOICE",-15,8,0):
         in_je(state,&p,name,after)?je_softer(state,&p,name):final_en(state,&p,name)?limited("NL_ENSOFT",0,24,6):
         linking_en(state,&p,name)?limited("NL_ENMSOFT",0,24,6):0;
-    if(value>=30)softer-=trial("GAIN",name,-20,12,0);
+    if(value>=30)softer-=trial("GAIN",name,-20,12,name==4?12:0);   /* d: chosen by ear, blind set 46 C */
     value=(int16_t)(value-softer);
     if(from==to&&from>last&&is_vowel(state,&p)) {
         /* Loudness of vowel and soft r is one line, planned at the vowel; this
