@@ -179,6 +179,13 @@ static int native_er(const char *w,size_t n)
 {
     static const char list[]="achter ijzer over rover ander kinder luister wijder nader verander herinner inner wonder zonder vorder lever hinder zeker beter meester fluister schilder gader ouder broeder dochter zuster hamer kamer nummer letter cijfer offer eier lieder blader volker goeder kalver lammer runder rader honder tover tover zuiver donder slinger vinger honger opper kikker koester bewonder luider duister minder ginder binder moeder vader water winter zomer polder schouder ladder modder adder ader ijver oever klever dapper wapper stotter schitter huiver klapper kleder beender raker maker zwanger jammer hunker flikker lekker wakker akker slenter klungel plunder roder veer teer zweer beer keer leer peer heer meer pleister knuister klooster rooster ouster ankers anker plaster bibber rammer timmer hommer sluimer mijmer schemer weiger knipper haper ketter";
     for(size_t i=0;i+3<=n;++i)if(listed(w+i,n-i,list))return 1;
+    /* spijker, peuter, dobber: one long sound or a double consonant before the -er, and nothing before that */
+    size_t v=strcspn(w,VOWEL_LETTERS);
+    if(n>v+3&&!vl(w[n-3])) {
+        const char *t=w+v;size_t left=n-2-v;
+        if(left==3&&t[2]!='n'&&(starts(t,"eu")||starts(t,"ui")||starts(t,"ij"))&&!starts(w,"neu"))return 1;
+        if(left==3&&!vl(t[1])&&t[1]==t[2]&&in(t[1],"bdgkt")&&!starts(w,"flat"))return 1;
+    }
     return 0;
 }
 /* One morpheme, with stress. Dutch counts from the right; schwa never carries it. */
@@ -505,15 +512,15 @@ static void analyse(const char *w,char *out,int depth)
                 analyse(part,a,depth+1);morpheme(tails[i],b);join(out,a,b,1);return;
             }
         }
-        static const char *const lijk[]={"lijk","lijke","lijks","lijker","lijkse","lijkst","lijkste","lijken",NULL};
+        static const char *const lijk[]={"lijk","lijke","lijks","lijker","lijkse","lijkst","lijkste","lijken","lijking","lijkingen",NULL};
         for(int i=0;lijk[i];++i) {
             size_t m=strlen(lijk[i]);
             if(n>m+2&&!strcmp(w+n-m,lijk[i])) {
                 memcpy(part,w,n-m);part[n-m]=0;
-                if(!has_vowel(part)||!strcmp(part,"ge"))continue;
+                if(!has_vowel(part)||!strcmp(part,"ge")||(lijk[i][4]=='i'&&ending(part,"ge")))continue;
                 analyse(part,a,depth+1);
                 strcpy(b,"l@k");
-                if(lijk[i][4])strcat(b,lijk[i][4]=='s'?(lijk[i][5]=='e'?"s@":lijk[i][5]?(lijk[i][6]?"st@":"st"):"s"):lijk[i][5]=='r'?"@r":lijk[i][5]=='n'?"@n":"@");
+                if(lijk[i][4])strcat(b,lijk[i][4]=='i'?(lijk[i][7]?"IG@n":"IG"):lijk[i][4]=='s'?(lijk[i][5]=='e'?"s@":lijk[i][5]?(lijk[i][6]?"st@":"st"):"s"):lijk[i][5]=='r'?"@r":lijk[i][5]=='n'?"@n":"@");
                 join(out,a,b,1);return;
             }
         }
@@ -556,6 +563,13 @@ static void analyse(const char *w,char *out,int depth)
                 (starts(w,"zelf")&&(starts(w+m,"ge")||starts(w+m,"be")||starts(w+m,"ver")||starts(w+m,"vol"))&&(ending(w,"d")||ending(w,"t")||ending(w,"de")||ending(w,"te")||ending(w,"aan")))?2:1);return;
         }
         size_t cut=compound(w,n);
+        /* werkloosheids|cijfer, regerings|leider, productie|lijn */
+        static const char *const link[]={"heids","iteits","ings","atie","ctie","ntie","itie","utie",NULL};
+        for(int i=0;!cut&&link[i];++i)for(const char *t=w;(t=strstr(t,link[i]));++t) {
+            size_t m=(size_t)(t-w),k=m+strlen(link[i]);
+            memcpy(part,w,m);part[m]=0;
+            if(m>1&&has_vowel(part)&&n>k+2&&(i<3||!vl(w[k]))&&!(w[k]=='k'&&!vl(w[k+1])&&!in(w[k+1],"lr"))&&full(w+k)){cut=k;break;}
+        }
         if(cut) {
             memcpy(part,w,cut);part[cut]=0;
             analyse(part,a,depth+1);analyse(w+cut,b,depth+1);join(out,a,b,1);return;

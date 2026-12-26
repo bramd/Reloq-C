@@ -296,3 +296,7 @@
 {"louie","l'uwi"},{"bryce","br'Ajs"},{"clive","kl'Ajf"},{"harriet","h'Erij@t"},{"cassidy","k'Es@di"},{"tiffany","t'If@ni"},{"jonah","dZ'ona"},{"elijah","il'AjZa"},{"madeline","m'Ed@lIn"},
 {"poirot","pwar'o"},{"saint","s'ent"},{"se\361or","sEnj'Or"},
 {"change","tS'EnS"},{"changes","tS'EnZIs"},
+{"ouderwets","Wd@rw'Ets"},{"ouderwetse","Wd@rw'Ets@"},{"pepermunt","pep@rm'Ynt"},
+{"levenslang","l'ev@nsl,AG"},{"levenslange","l'ev@nsl,AG@"},{"kelderen","k'Eld@r@n"},{"hamsteren","h'Amst@r@n"},{"toveren","t'ov@r@n"},{"zinderen","z'Ind@r@n"},{"vlinderen","vl'Ind@r@n"},
+{"zwijmelen","zw'Ejm@l@n"},{"renoveren","renov'er@n"},{"renoveert","renov'ert"},{"gerenoveerd","x@renov'ert"},
+{"geving","x'evIG"},{"fotograaf","fotoxr'af"},{"telegraaf","tel@xr'af"},
