@@ -745,7 +745,7 @@ static size_t number(struct output *b,const unsigned char *s,int money)
 }
 static const struct {const char *key,*text;} abbreviations[]={
     {"d.w.z.","dat wil zeggen"},{"o.a.","onder andere"},{"m.a.w.","met andere woorden"},{"i.v.m.","in verband met"},{"i.p.v.","in plaats van"},
-    {"t.o.v.","ten opzichte van"},{"a.u.b.","alstublieft"},{"n.v.t.","niet van toepassing"},{"z.o.z.","zie ommezijde"},{"t/m","tot en met"},
+    {"t.o.v.","ten opzichte van"},{"a.u.b.","alstublieft"},{"n.v.t.","niet van toepassing"},{"z.o.z.","zie ommezijde"},{"t/m","tot en met"},{"mvg","met vriendelijke groet"},
     {"dhr.","de heer"},{"mevr.","mevrouw"},{"mw.","mevrouw"},{"bijv.","bijvoorbeeld"},{"bv.","bijvoorbeeld"},{"enz.","enzovoort"},{"etc.","etcetera"},
     {"nr.","nummer"},{"blz.","bladzijde"},{"tel.","telefoon"},{"ca.","circa"},{"dr.","dokter"},{"prof.","professor"},{"incl.","inclusief"},{"excl.","exclusief"},{"max.","maximaal"},{"min.","minimaal"},{"m.b.t.","met betrekking tot"},{"t.a.v.","ten aanzien van"},{"z.s.m.","zo snel mogelijk"},{"o.l.v.","onder leiding van"},{"e.d.","en dergelijke"},{"a.s.","aanstaande"},{"jl.","jongstleden"},
     {"mr.","meester"},{"drs.","doctorandus"},{"ir.","ingenieur"},{"ing.","ingenieur"},{"vs.","versus"},{"st.","sint"},{"zgn.","zogenaamd"},{"resp.","respectievelijk"},{"i.o.","in opdracht"},{"t.z.t.","te zijner tijd"},{"b.v.","bijvoorbeeld"},{"evt.","eventueel"},{"m.n.","met name"},
@@ -816,7 +816,8 @@ static size_t measure(struct output *b,const unsigned char *s,size_t at)
         {"km","kilometer"},{"m","meter"},{"cm","centimeter"},{"mm","millimeter"},{"kg","kilo"},{"g","gram"},{"gr","gram"},{"mg","milligram"},
         {"l","liter"},{"dl","deciliter"},{"cl","centiliter"},{"ml","milliliter"},{"kWh","kilowatt uur"},{"kW","kilowatt"},{"W","watt"},{"V","volt"},
         {"Hz","hertz"},{"kHz","kilohertz"},{"MHz","megahertz"},{"GHz","gigahertz"},{"kB","kilobyte"},{"KB","kilobyte"},{"MB","megabyte"},{"GB","gigabyte"},{"TB","terabyte"},
-        {"Mb","megabit"},{"Gb","gigabit"},{"Mbps","megabit per seconde"},{"Gbps","gigabit per seconde"},{"Mbit","megabit"},{"ms","milliseconden"},{"u","uur"},{"min","minuten"},{"sec","seconden"},{"\260C","graden celsius"},{"\260F","graden fahrenheit"}};
+        {"Mb","megabit"},{"Gb","gigabit"},{"Mbps","megabit per seconde"},{"Gbps","gigabit per seconde"},{"Mbit","megabit"},{"ms","milliseconden"},
+        {"jan","januari"},{"feb","februari"},{"mrt","maart"},{"apr","april"},{"aug","augustus"},{"sep","september"},{"sept","september"},{"okt","oktober"},{"nov","november"},{"dec","december"},{"u","uur"},{"min","minuten"},{"sec","seconden"},{"\260C","graden celsius"},{"\260F","graden fahrenheit"}};
     if(!at||!(digit(s[at-1])||(at>1&&space(s[at-1])&&digit(s[at-2]))))return 0;
     for(size_t i=0;i<sizeof units_after/sizeof *units_after;++i) {
         size_t n=strlen(units_after[i].key);
@@ -825,7 +826,10 @@ static size_t measure(struct output *b,const unsigned char *s,size_t at)
         size_t d=at-(size_t)!digit(s[at-1]);
         int one=s[d-1]=='1'&&(d==1||!(digit(s[d-2])||in(s[d-2],".,")));
         const char *text=units_after[i].text;
-        say_words(b,one&&!strcmp(text,"minuten")?"minuut":one&&!strcmp(text,"seconden")?"seconde":text);return n;
+        say_words(b,one&&!strcmp(text,"minuten")?"minuut":one&&!strcmp(text,"seconden")?"seconde":text);
+        /* 23 dec. t/m: the dot ends the short form, not the sentence */
+        const unsigned char *dot=s+at+n;
+        return n+(dot[0]=='.'&&dot[1]==' '&&((letter(dot[2])&&dot[2]==lower(dot[2]))||digit(dot[2])));
     }
     return 0;
 }
@@ -930,17 +934,37 @@ static const char *sign(const unsigned char *s,size_t i)
         if(digit(before)&&digit(next))return "punt";
         return i>1&&(letter(before)||digit(before))&&(letter(s[i-2])||digit(s[i-2]))&&(letter(next)||digit(next))&&next==lower(next)&&(letter(s[i+2])||digit(s[i+2]))?"punt":NULL;
     }
+    if(s[i]=='-'&&digit(before)&&digit(next)) {   /* 10-12 uur, 19:00-21:30 */
+        size_t j=i+1,k=i;
+        while(digit(s[j])||(in(s[j],":.")&&digit(s[j+1])))++j;
+        while(k&&(digit(s[k-1])||s[k-1]==':'))--k;
+        return j-i<7&&i-k<6&&(hour_word(s+j)||(i-k>3&&s[i-3]==':'&&s[j-3]==':'))?"tot":NULL;
+    }
     if(s[i]=='-'&&(space(before)||before=='(')&&(digit(next)||(next==128&&digit(s[i+2])))) {
         while(i&&space(s[i-1]))--i;
         return i&&digit(s[i-1])?NULL:"min";
     }
     if(s[i]=='x') {
         size_t j=i+1;
+        if(digit(before)&&!letter(next)&&!digit(next))return "keer";   /* 2x per dag */
         while(i&&space(s[i-1]))--i;
         while(space(s[j]))++j;
         return i&&digit(s[i-1])&&digit(s[j])?"keer":NULL;
     }
     return NULL;
+}
+
+/* Willem III, Lodewijk XIV: only after a name, so that a loose II or an abbreviation stays spelled. */
+static unsigned roman(const unsigned char *s,size_t from,size_t to)
+{
+    static const char *const names[]={"II","III","IV","VI","VII","VIII","IX","XI","XII","XIII","XIV","XV","XVI","XVII","XVIII"};
+    static const unsigned char worth[]={2,3,4,6,7,8,9,11,12,13,14,15,16,17,18};
+    size_t i=from;
+    if(i<2||s[i-1]!=' '||!letter(s[i-2]))return 0;
+    for(--i;i&&letter(s[i-1]);--i){}
+    if(s[i]==lower(s[i])||s[i+1]!=lower(s[i+1]))return 0;
+    for(size_t k=0;k<sizeof worth;++k)if(strlen(names[k])==to-from&&!strncmp((const char *)s+from,names[k],to-from))return worth[k];
+    return 0;
 }
 
 int reloq61_nl_text(const char *text,int tags,char **out,size_t **map)
@@ -984,7 +1008,9 @@ int reloq61_nl_text(const char *text,int tags,char **out,size_t **map)
                 put(&b,"]");goto mapped;
             }
             int alone=!strchr(text,'`')&&only_function_words(s,from,i);
-            if(raw==1&&lower(c)!='u')spell(&b,c);
+            unsigned nth=caps?roman(s,from,i):0;
+            if(nth){say(&b,"de",0);put(&b," ");cardinal(&b,nth,1);}
+            else if(raw==1&&lower(c)!='u')spell(&b,c);
             else if(known(exact)){b.running=1;say(&b,exact,alone);b.running=0;}
             else if(!has_vowel(w)||(caps&&raw>1&&(raw<4||!onset(w))))
                 initials(&b,exact);

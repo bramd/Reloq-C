@@ -322,3 +322,4 @@
 {"elektronen","elEktr'on@n"},{"joden","j'od@n"},{"jodendom","j'od@n|d,Om"},{"prediken","pr'edik@n"},
 {"radiologie","radijolox'i"},{"radioloog","radijol'ox"},{"radiologisch","radijol'oxis"},{"videotheek","vidijot'ek"},{"videotheken","vidijot'ek@n"},{"metrostation","m'etro|staS,On"},
 {"ctrl","k'OntrOl"},{"esc","'Esk@p"},{"users","j'uz@rs"},{"backspace","b'Ek|sp,es"},
+{"sms'je",",Es,Em'Esj@"},{"sms'jes",",Es,Em'Esj@s"},
