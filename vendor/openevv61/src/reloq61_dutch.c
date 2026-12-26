@@ -59,6 +59,14 @@ static int chosen(const char *name)
 }
 static int32_t scaled(int32_t value,const char *name,int least,int most)
 {return (int32_t)((int64_t)value*limited(name,least,most,chosen(name))/100);}
+/* Trial settings for any sound, by its number: NL_LEN9 85 (percent), NL_HISS9 -3 and NL_GAIN24 4 (dB). Only with NL_FIT. */
+static int trial(const char *what,unsigned name,int least,int most,int value)
+{
+    char knob[16];
+    if(!getenv("NL_FIT"))return value;
+    snprintf(knob,sizeof knob,"NL_%s%u",what,name);
+    return limited(knob,least,most,value);
+}
 static int prior(delta_state *d,const struct reloq61_spr_phone *p,struct reloq61_spr_phone *out)
 {
     int32_t node=vgetsc(d,1,0,*EVV_AT(const int32_t *,p->node)&~3,2);
@@ -129,6 +137,7 @@ void reloq61_nl_consonant(void *state,int32_t at,int32_t *length,int16_t *burst)
         if(final_en(state,&p,name))*length=(int32_t)((int64_t)*length*limited("NL_ENLEN",30,100,75)/100);
         if(name==10)*length=(int32_t)((int64_t)*length*reloq61_nl_knob("NL_ZLEN",105)/100);
         if(name==14)*length=scaled(*length,"NL_GLEN",50,120);
+        *length=(int32_t)((int64_t)*length*trial("LEN",name,40,180,100)/100);
     }
     if(getenv("NL_TRACE"))fprintf(stderr,"C %u %d>%d burst %d>%d\n",name,was/10000,*length/10000,release,*burst);
 }
@@ -175,6 +184,7 @@ void reloq61_nl_vowel(void *state,int32_t at,int32_t *length)
     if(reloq61_nl()&&name==34&&after!=26&&after!=27)*length=scaled(*length,"NL_ALEN",70,140);
     if(reloq61_nl()&&name==43&&after==25) /* -er: room for the r itself */
         *length=(int32_t)((int64_t)*length*reloq61_nl_knob("NL_ERLEN",135)/100);
+    if(reloq61_nl())*length=(int32_t)((int64_t)*length*trial("LEN",name,40,180,100)/100);
     if(getenv("NL_TRACE"))fprintf(stderr,"V %u next %u %d>%d\n",name,after,was/10000,*length/10000);
 }
 /* Dutch p, t and k are unaspirated: the vowel starts almost at once.
@@ -239,7 +249,7 @@ static void scale_all(int16_t *f,int formant,const char *name,int least,int most
 }
 /* Strength of the hiss of g/ch and v, added where German corrects f and v. */
 int reloq61_nl_hiss(unsigned name)
-{return !reloq61_nl()?0:name==14?limited("NL_GHISS",-12,8,-7):name==8?limited("NL_VHISS",-12,8,0):0;}
+{return !reloq61_nl()?0:trial("HISS",name,-20,12,0)+(name==14?limited("NL_GHISS",-12,8,-7):name==8?limited("NL_VHISS",-12,8,0):0);}
 static void show(const char *when,unsigned name,const int16_t *f)
 {fprintf(stderr,"%s %u F1 %d %d F2 %d %d F3 %d %d\n",when,name,f[0],f[2],f[4],f[6],f[8],f[10]);}
 /* NL_RLINK 2: the r keeps its own syllable and rolls before a word that starts with a vowel. Feature 15 is 1 after an h. */
@@ -248,6 +258,25 @@ static int rolls_on(void *state,const struct reloq61_spr_phone *r)
     struct reloq61_spr_phone p;
     return reloq61_nl_knob("NL_RLINK",2)==2&&reloq61_spr_phone_at(state,r->after,&p)&&is_vowel(state,&p)&&
         reloq_dede61_begins_word(state,&p)&&reloq61_spr_feature(state,&p,15)!=1;
+}
+/* Trial corrections in percent of the rules above: NL_T31_2_0 is sound 31, context 2, start of F1; then end of F1, start of F2 and so on.
+ * Context: 1 before r, 2 first part of a diphthong, 3 second part of it, 0 elsewhere. */
+static void trial_tones(unsigned name,unsigned before,unsigned after,int16_t *f)
+{
+    if(!getenv("NL_FIT"))return;
+    unsigned context=after==25||(after==15&&name==37)?1:(name==31||name==42)&&after==26?2:name==34&&after==27?2:
+        (name==26&&(before==31||before==42))||(name==27&&before==34)?3:0;
+    /* The second part of ij and of ui is the same phone, so the first part tells them apart. */
+    unsigned key=context==3?before:name;
+    for(int k=0;k<6;++k) {
+        char knob[24];
+        snprintf(knob,sizeof knob,"NL_T%u_%u_%d",key,context,k);
+        int percent=limited(knob,50,180,100),at=k/2*4+k%2*2;
+        if(percent==100||f[at-k%2*2]<=0)continue;
+        /* Without an end of its own a tone stays level. */
+        int from=k%2&&f[at]<=0?f[at-2]:f[at];
+        f[at]=(int16_t)(from*percent/100);
+    }
 }
 void reloq61_nl_formants(void *state,int32_t at,int16_t *f,int16_t *hiss)
 {
@@ -336,6 +365,7 @@ void reloq61_nl_formants(void *state,int32_t at,int16_t *f,int16_t *hiss)
             if(end<f[8])f[10]=(int16_t)end;
         }
     }
+    trial_tones(name,previous,after,f);
     if(getenv("NL_TRACE"))show("F>",name,f);
 }
 /* A trill is one or two brief tongue contacts that dip the voice. */
@@ -352,6 +382,7 @@ int reloq61_nl_trill(void *state,int32_t at,int16_t stream,int16_t value,int32_t
         name==34&&after!=26&&after!=27?limited("NL_ASOFT",0,8,0):name==8?-limited("NL_VVOICE",-15,8,0):
         in_je(state,&p,name,after)?je_softer(state,&p,name):final_en(state,&p,name)?limited("NL_ENSOFT",0,24,6):
         linking_en(state,&p,name)?limited("NL_ENMSOFT",0,24,6):0;
+    if(value>=30)softer-=trial("GAIN",name,-20,12,0);
     value=(int16_t)(value-softer);
     if(from==to&&from>last&&is_vowel(state,&p)) {
         /* Loudness of vowel and soft r is one line, planned at the vowel; this
