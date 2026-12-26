@@ -1,25 +1,81 @@
 {
- "title": "Nederlands, ronde 9",
+ "title": "Nederlands, ronde 11: losse klanken",
  "module": "nl",
  "lang": 786432,
  "languages": "nlnl61 dede61 enus61",
  "variants": [
-  {"name": "standaard", "knobs": {}},
-  {"name": "rustiger melodie", "knobs": {"NL_MELODY": 67}}
+  {"name": "standaard", "knobs": {}}
  ],
  "samples": [
-  {"text": "Mijn vrouw leest graag een leuk boek.", "compare": ["standaard"]},
-  {"text": "Het huis van de buren is nieuw.", "compare": ["standaard"]},
-  {"text": "Morgen ga ik met de trein naar mijn ouders.", "compare": ["standaard"]},
-  {"text": "Ik weet niet of de winkel vandaag open is.", "compare": ["standaard"]},
-  {"text": "Kan je mij helpen?", "compare": ["standaard"]},
-  {"text": "Om veertien uur komt ze.", "compare": ["standaard"]},
-  {"text": "Je hebt 3 nieuwe berichten. Druk op Enter om de e-mail te openen.", "compare": ["standaard"]},
-  {"text": "De verantwoordelijkheid ligt bij de verzekeringsmaatschappij.", "compare": ["standaard"]},
-  {"text": "Als het morgen regent, neem ik de bus naar het station.", "compare": ["standaard", "rustiger melodie"]},
-  {"text": "Ga je vanavond nog mee naar de bioscoop?", "compare": ["standaard", "rustiger melodie"]},
-  {"text": "Mijn broer heeft gisteren een nieuwe fiets gekocht.", "compare": ["standaard", "rustiger melodie"]},
-  {"text": "Zullen we eerst koffie drinken, of wil je meteen beginnen?", "compare": ["standaard", "rustiger melodie"]},
-  {"text": "De vergadering begint om tien uur, dus we hebben nog even tijd.", "compare": ["standaard", "rustiger melodie"]}
+  {"text": "kat", "compare": ["standaard"]},
+  {"text": "maan", "compare": ["standaard"]},
+  {"text": "bed", "compare": ["standaard"]},
+  {"text": "zee", "compare": ["standaard"]},
+  {"text": "pit", "compare": ["standaard"]},
+  {"text": "fiets", "compare": ["standaard"]},
+  {"text": "pot", "compare": ["standaard"]},
+  {"text": "boom", "compare": ["standaard"]},
+  {"text": "put", "compare": ["standaard"]},
+  {"text": "muur", "compare": ["standaard"]},
+  {"text": "boek", "compare": ["standaard"]},
+  {"text": "neus", "compare": ["standaard"]},
+  {"text": "huis", "compare": ["standaard"]},
+  {"text": "trein", "compare": ["standaard"]},
+  {"text": "vrouw", "compare": ["standaard"]},
+  {"text": "weet", "compare": ["standaard"]},
+  {"text": "goed", "compare": ["standaard"]},
+  {"text": "lachen", "compare": ["standaard"]},
+  {"text": "rood", "compare": ["standaard"]},
+  {"text": "later", "compare": ["standaard"]},
+  {"text": "zon", "compare": ["standaard"]},
+  {"text": "vis", "compare": ["standaard"]},
+  {"text": "school", "compare": ["standaard"]},
+  {"text": "drinken", "compare": ["standaard"]},
+  {"text": "koekje", "compare": ["standaard"]},
+  {"text": "zingen", "compare": ["standaard"]},
+  {"text": "dag", "compare": ["standaard"]},
+  {"text": "jas", "compare": ["standaard"]}
+ ],
+ "tune": [
+  {
+   "id": "a",
+   "title": "korte a, zoals in kat",
+   "samples": ["kat", "kan", "als", "tak", "Kan je als het regent met de bus?"],
+   "controls": [
+    {"label": "Mond", "low": "dichter", "high": "opener", "steps": [{"NL_A1": 600}, {"NL_A1": 675}, {}, {"NL_A1": 825}, {"NL_A1": 880}]},
+    {"label": "Kleur", "low": "donkerder", "high": "helderder", "steps": [{"NL_A2": 960}, {"NL_A2": 1020}, {}, {"NL_A2": 1230}, {"NL_A2": 1400}]},
+    {"label": "Lengte", "low": "korter", "high": "langer", "steps": [{"NL_ALEN": 70}, {"NL_ALEN": 84}, {}, {"NL_ALEN": 120}, {"NL_ALEN": 140}]}
+   ]
+  },
+  {
+   "id": "w",
+   "title": "w, zoals in weet",
+   "samples": ["weet", "winkel", "water", "nieuwe", "Ik weet niet of de winkel open is."],
+   "controls": [
+    {"label": "Lippen", "low": "ronder", "high": "minder rond", "steps": [{"NL_W2": 90, "NL_W2FRONT": 100}, {"NL_W2": 95, "NL_W2FRONT": 130}, {}, {"NL_W2": 125}, {"NL_W2": 150, "NL_W2FRONT": 185}]},
+    {"label": "Sterkte", "low": "zachter", "high": "sterker", "steps": [{"NL_WSOFT": 15}, {"NL_WSOFT": 10}, {}, {"NL_WSOFT": 1}, {"NL_WSOFT": -2}]},
+    {"label": "Lengte", "low": "korter", "high": "langer", "steps": [{"NL_WLEN": 50, "NL_WGLIDE": 40}, {"NL_WLEN": 72, "NL_WGLIDE": 50}, {}, {"NL_WLEN": 115, "NL_WGLIDE": 120}, {"NL_WLEN": 130, "NL_WGLIDE": 200}]}
+   ]
+  },
+  {
+   "id": "ij",
+   "title": "ij en ei, zoals in trein",
+   "samples": ["trein", "mij", "tijd", "klein", "Mijn trein is altijd op tijd."],
+   "controls": [
+    {"label": "Begin", "low": "dichter", "high": "opener", "steps": [{"NL_IJ1": 80}, {"NL_IJ1": 89}, {}, {"NL_IJ1": 114}, {"NL_IJ1": 130}]},
+    {"label": "Kleur van het begin", "low": "donkerder", "high": "helderder", "steps": [{"NL_IJ2": 80}, {"NL_IJ2": 90}, {}, {"NL_IJ2": 108}, {"NL_IJ2": 115}]},
+    {"label": "Verschil tussen begin en eind", "low": "kleiner", "high": "groter", "steps": [{"NL_IJ1END": 150, "NL_IJ2END": 82}, {"NL_IJ1END": 122, "NL_IJ2END": 91}, {}, {"NL_IJ1END": 90, "NL_IJ2END": 108}, {"NL_IJ1END": 90, "NL_IJ2END": 108, "NL_IJLEN": 135}]}
+   ]
+  },
+  {
+   "id": "ui",
+   "title": "ui, zoals in huis",
+   "samples": ["huis", "uit", "buiten", "tuin", "Het huis heeft buiten een tuin."],
+   "controls": [
+    {"label": "Begin", "low": "dichter", "high": "opener", "steps": [{"NL_UI1": 80}, {"NL_UI1": 89}, {}, {"NL_UI1": 114}, {"NL_UI1": 130}]},
+    {"label": "Kleur van het begin", "low": "donkerder", "high": "helderder", "steps": [{"NL_UI2": 92}, {"NL_UI2": 102}, {}, {"NL_UI2": 122}, {"NL_UI2": 134}]},
+    {"label": "Verschil tussen begin en eind", "low": "kleiner", "high": "groter", "steps": [{"NL_UI1END": 130, "NL_UI2END": 80}, {"NL_UI1END": 114, "NL_UI2END": 83}, {}, {"NL_UI1END": 82, "NL_UI2END": 98}, {"NL_UI1END": 65, "NL_UI2END": 113}]}
+   ]
+  }
  ]
 }

@@ -1,6 +1,6 @@
 {
  "NL_UI1": [80, 130, 100, "ui as in huis: first formant at the start in percent of now (540 Hz); higher is more open"],
- "NL_UI2": [80, 120, 112, "ui as in huis: second formant at the start in percent of the engine's value (1350 Hz); lower is darker"],
+ "NL_UI2": [80, 135, 112, "ui as in huis: second formant at the start in percent of the engine's value (1350 Hz); lower is darker"],
  "NL_UI1END": [65, 130, 100, "ui as in huis: first formant at the end in percent of now (420 Hz); higher is more open"],
  "NL_UI2END": [80, 115, 87, "ui as in huis: second formant at the end in percent of the engine's value (1900 Hz); lower is darker"],
  "NL_UILEN": [70, 140, 100, "ui as in huis: length in percent of now"],

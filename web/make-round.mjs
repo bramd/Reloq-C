@@ -14,6 +14,12 @@ for (const {text, phonemes, compare = []} of round.samples) {
   if (new Set(heard).size < heard.length) throw new Error(`These versions sound the same: ${text} (${compare.join(', ')})`);
 }
 
+// A control that changes nothing would puzzle a tester. The middle step is the voice as it is now.
+for (const {title, samples, controls} of round.tune ?? []) for (const text of samples) for (const {label, steps} of controls) {
+  const heard = await Promise.all(steps.map(step => hash(engine.render({lang: round.lang, voice: 1, speed: -1, pitch: -1, text, knobs: {...round.variants[0].knobs, ...step}}).audio)));
+  if (new Set(heard).size < heard.length) throw new Error(`Steps sound the same: ${title}, ${label}, in: ${text}`);
+}
+
 mkdirSync(out); // Fails when the folder exists: testers' browsers keep a published round forever.
 for (const name of ['engine.mjs', 'feedback-worker.js', 'replay.mjs', `reloq-${module}.mjs`, `reloq-${module}.json`, `reloq-${module}.wasm`]) copyFileSync(`${dist}/${name}`, `${out}/${name}`);
 const wasm = readFileSync(`${dist}/reloq-${module}.wasm`);

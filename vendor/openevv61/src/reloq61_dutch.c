@@ -267,7 +267,7 @@ void reloq61_nl_formants(void *state,int32_t at,int16_t *f,int16_t *hiss)
     } else if(name==31&&after==26) {
         scale_start(f,0,"NL_IJ1",80,130);scale_start(f,1,"NL_IJ2",80,115);
     } else if(name==42&&after==26) {
-        scale_start(f,0,"NL_UI1",80,130);scale_start(f,1,"NL_UI2",80,120);
+        scale_start(f,0,"NL_UI1",80,130);scale_start(f,1,"NL_UI2",80,135);
     } else if(name==26&&previous==42) {
         scale_start(f,0,"NL_UI1END",65,130);scale_start(f,1,"NL_UI2END",80,115);
     } else if(name==34&&after==27) {
@@ -348,7 +348,7 @@ int reloq61_nl_trill(void *state,int32_t at,int16_t stream,int16_t value,int32_t
     if(!reloq61_nl()||!reloq61_spr_phone_at(state,at,&p))return 0;
     struct reloq61_spr_phone next,left;
     unsigned name=reloq61_spr_feature(state,&p,0),after=reloq61_spr_phone_at(state,p.after,&next)?reloq61_spr_feature(state,&next,0):0;
-    int softer=value<30?0:name==27&&after>=28&&after<=50&&!(prior(state,&p,&left)&&reloq61_spr_feature(state,&left,0)==34)?limited("NL_WSOFT",0,15,5):
+    int softer=value<30?0:name==27&&after>=28&&after<=50&&!(prior(state,&p,&left)&&reloq61_spr_feature(state,&left,0)==34)?limited("NL_WSOFT",-2,15,5):
         name==34&&after!=26&&after!=27?limited("NL_ASOFT",0,8,0):name==8?-limited("NL_VVOICE",-15,8,0):
         in_je(state,&p,name,after)?je_softer(state,&p,name):final_en(state,&p,name)?limited("NL_ENSOFT",0,24,6):
         linking_en(state,&p,name)?limited("NL_ENMSOFT",0,24,6):0;
