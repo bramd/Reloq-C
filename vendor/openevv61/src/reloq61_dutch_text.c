@@ -552,7 +552,7 @@ static void analyse(const char *w,char *out,int depth)
             }
         }
         /* Nouns that start a compound, before any word: hersenschade, bijenzwerm. */
-        static const char *const first[]={"hersen","braille","blader","systeem","regel","commando","document","lettertype","toetsenbord","spraak","scherm","alinea","symbool","radio","media","video","heren","bloed","brood","vast","los","vrij","rond","recht","bloot","schoon","kwijt","zoek","cookie","klanten","batterij","gegevens","virus","proef","netwerk","contact","browser","wachtwoord","gebruikers","feedback","laptop","internet","beveiligings","facebook","youtube","google","software","computer","standaard","status","account","telefoon","tekst","focus","menu","data","taal","start","thuis","koppeling","keuze","webshop","hoofd","water","winter","wapen","zomer","zonne","bijen","school","kinder","wereld","kerst","familie","klimaat","vakantie","internet","energie","natuur","milieu","drugs","super","kanker","jeugd","hand","land","zelf","wind","zand","deur","vuur","brand","slaap","apen","gas","open","stil","dicht","voort","hoog",NULL};
+        static const char *const first[]={"hersen","toets","snel","tabel","braille","blader","systeem","regel","commando","document","lettertype","toetsenbord","spraak","scherm","alinea","symbool","radio","media","video","heren","bloed","brood","vast","los","vrij","rond","recht","bloot","schoon","kwijt","zoek","cookie","klanten","batterij","gegevens","virus","proef","netwerk","contact","browser","wachtwoord","gebruikers","feedback","laptop","internet","beveiligings","facebook","youtube","google","software","computer","standaard","status","account","telefoon","tekst","focus","menu","data","taal","start","thuis","koppeling","keuze","webshop","hoofd","water","winter","wapen","zomer","zonne","bijen","school","kinder","wereld","kerst","familie","klimaat","vakantie","internet","energie","natuur","milieu","drugs","super","kanker","jeugd","hand","land","zelf","wind","zand","deur","vuur","brand","slaap","apen","gas","open","stil","dicht","voort","hoog",NULL};
         for(int i=0;first[i];++i) {
             size_t m=strlen(first[i]);
             if(!starts(w,first[i])||n<m+3||vl(w[m])||w[m]==w[m-1]||starts(w,"gast")||starts(w,"hoogte")||!full(w+m))continue;
@@ -777,7 +777,7 @@ static size_t number(struct output *b,const unsigned char *s,int money,size_t at
 }
 static const struct {const char *key,*text;} abbreviations[]={
     {"d.w.z.","dat wil zeggen"},{"o.a.","onder andere"},{"m.a.w.","met andere woorden"},{"i.v.m.","in verband met"},{"i.p.v.","in plaats van"},
-    {"t.o.v.","ten opzichte van"},{"a.u.b.","alstublieft"},{"n.v.t.","niet van toepassing"},{"z.o.z.","zie ommezijde"},{"t/m","tot en met"},{"mvg","met vriendelijke groet"},{"p.p.","per persoon"},{"d.d.","de dato"},{"p/w","per week"},{"p/m","per maand"},{"e.a.","en anderen"},{"t.n.v.","ten name van"},{"z.g.a.n.","zo goed als nieuw"},{"t.e.a.b.","tegen elk aannemelijk bod"},{"afd.","afdeling"},{"art.","artikel"},
+    {"t.o.v.","ten opzichte van"},{"a.u.b.","alstublieft"},{"n.v.t.","niet van toepassing"},{"z.o.z.","zie ommezijde"},{"t/m","tot en met"},{"mvg","met vriendelijke groet"},{"p.p.","per persoon"},{"en/of","en of"},{"d.d.","de dato"},{"p/w","per week"},{"p/m","per maand"},{"e.a.","en anderen"},{"t.n.v.","ten name van"},{"z.g.a.n.","zo goed als nieuw"},{"t.e.a.b.","tegen elk aannemelijk bod"},{"afd.","afdeling"},{"art.","artikel"},
     {"dhr.","de heer"},{"mevr.","mevrouw"},{"mw.","mevrouw"},{"bijv.","bijvoorbeeld"},{"bv.","bijvoorbeeld"},{"enz.","enzovoort"},{"etc.","etcetera"},
     {"nr.","nummer"},{"blz.","bladzijde"},{"tel.","telefoon"},{"ca.","circa"},{"dr.","dokter"},{"prof.","professor"},{"incl.","inclusief"},{"excl.","exclusief"},{"max.","maximaal"},{"min.","minimaal"},{"m.b.t.","met betrekking tot"},{"t.a.v.","ten aanzien van"},{"z.s.m.","zo snel mogelijk"},{"o.l.v.","onder leiding van"},{"e.d.","en dergelijke"},{"a.s.","aanstaande"},{"jl.","jongstleden"},
     {"mr.","meester"},{"drs.","doctorandus"},{"ir.","ingenieur"},{"ing.","ingenieur"},{"vs.","versus"},{"st.","sint"},{"zgn.","zogenaamd"},{"resp.","respectievelijk"},{"i.o.","in opdracht"},{"t.z.t.","te zijner tijd"},{"b.v.","bijvoorbeeld"},{"evt.","eventueel"},{"m.n.","met name"},
@@ -1129,7 +1129,7 @@ int reloq61_nl_text(const char *text,int tags,char **out,size_t **map)
             i+=used;
         } else if(!spelling&&sign(s,i)) {
             put(&b," ");say_words(&b,sign(s,i));put(&b," ");++i;
-        } else if((letter(c)||c==0xb0)&&(!i||!letter(s[i-1]))&&((used=measure(&b,s,i))||(used=abbreviation(&b,s+i)))) {
+        } else if((letter(c)||c==0xb0)&&(!i||!letter(s[i-1]))&&((used=measure(&b,s,i))||(used=i>1&&s[i-1]=='.'&&letter(s[i-2])?0:abbreviation(&b,s+i)))) {
             i+=used;
         } else if(letter(c)||(apostrophe(c)&&letter(s[i+1])&&(!i||!letter(s[i-1])))) {
             char w[WORD_LIMIT+1];int k=0,caps=1,raw=0;
@@ -1175,8 +1175,14 @@ int reloq61_nl_text(const char *text,int tags,char **out,size_t **map)
             else if(c=='?'&&question_word(s,from))put(&b,".");
             /* A spaced dash and an ellipsis are pauses. */
             else if((c==0x85&&from)||(c=='-'&&from>1&&space(s[from-1])&&space(s[from+1])&&(letter(s[from-2])||digit(s[from-2]))))put(&b,",");
+            /* f.b.i.: only the last dot can end a sentence */
+            else if(c=='.'&&from&&letter(s[from-1])&&(from==1||!letter(s[from-2]))&&letter(s[i])&&!letter(s[i+1]))put(&b," ");
             /* Any other sign against a phoneme group would make the engine read the group out as text. */
-            else if(c<' '||in(c," .,!?:;"))append(&b,(const char *)s+from,1);
+            else if(c<' '||in(c," .,!?:;")) {
+                append(&b,(const char *)s+from,1);
+                /* Two groups without a space between count as one, which can get too long for the engine. */
+                if(c>' '&&(letter(s[i])||digit(s[i])))put(&b," ");
+            }
             else if(c=='('||c==')'){put(&b," ");append(&b,(const char *)s+from,1);put(&b," ");}
             else put(&b," ");
         }
