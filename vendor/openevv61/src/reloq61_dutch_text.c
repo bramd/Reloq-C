@@ -709,7 +709,7 @@ static int hour_word(const unsigned char *s)
 }
 static int hour_minutes(const unsigned char *s)   /* length of 9.00 or 17.30 */
 {
-    size_t n=digit(s[1])?2:1;
+    size_t n=digit(s[0])&&digit(s[1])?2:1;
     return digit(s[0])&&(n==1||s[0]<'3')&&s[n]=='.'&&s[n+1]<'6'&&digit(s[n+1])&&digit(s[n+2])&&!digit(s[n+3])?(int)n+3:0;
 }
 /* Decimals have a comma, so 9.30 after om, van or tot and in 9.00-17.30 is a time. */
