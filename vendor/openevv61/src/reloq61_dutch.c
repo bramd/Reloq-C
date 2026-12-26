@@ -75,6 +75,7 @@ static int prior(delta_state *d,const struct reloq61_spr_phone *p,struct reloq61
     *out=(struct reloq61_spr_phone){node,EVV_AT(const int32_t *,node)[1]&~3};
     return out->after!=0;
 }
+static int stop(unsigned name){return name==1||name==3||name==5;}
 static int is_vowel(delta_state *d,const struct reloq61_spr_phone *p)
 {unsigned name=reloq61_spr_feature(d,p,0);return name>=28&&name<=50;}
 /* The j (26) or schwa (43) of the diminutive -je: consonant, j, schwa. */
@@ -129,6 +130,11 @@ void reloq61_nl_consonant(void *state,int32_t at,int32_t *length,int16_t *burst)
         struct reloq61_spr_phone next,left;
         unsigned after=reloq61_spr_phone_at(state,p.after,&next)?reloq61_spr_feature(state,&next,0):0;
         if(name==27&&after>=28&&after<=50&&!(prior(state,&p,&left)&&reloq61_spr_feature(state,&left,0)==34))*length=scaled(*length,"NL_WLEN",50,130);
+        /* After p, t and k the engine leaves a w 10 ms of voice: "ik weet" loses it. */
+        if(name==27&&after>=28&&after<=50&&prior(state,&p,&left)&&stop(reloq61_spr_feature(state,&left,0))) {
+            int32_t least=limited("NL_WAFTER",0,60,0)*10000;
+            if(*length<least)*length=least;
+        }
         if(name==26&&after>=28&&after<=50&&!reloq_dede61_begins_word(state,&p)&&prior(state,&p,&left)&&!is_vowel(state,&left)&&reloq61_spr_feature(state,&left,0)<=27)
             *length=scaled(*length,"NL_JLEN",40,130); /* -je, -tje */
         /* A short noise after t sounds like d: liedjes must be lietjes. */
@@ -201,7 +207,7 @@ void reloq61_nl_release(void *state,int32_t at,int16_t *length)
         if(limit&&*length>limit)*length=(int16_t)limit;
     }
     if(reloq61_nl()&&(name==1||name==3||name==5)&&(after==15||after==21||after==22||after==24||after==27))
-        *length=(int16_t)scaled(*length,"NL_CLUS",40,130);
+        *length=(int16_t)scaled(*length,after==27?"NL_WREL":"NL_CLUS",30,130);
     if(reloq61_nl()&&after==26&&!reloq_dede61_begins_word(state,&next)&&(name==1||name==3||name==5)) /* voiced here, so a long one adds a vowel: koek-e-je */
         *length=(int16_t)scaled(*length,"NL_JREL",15,100);
     if(reloq61_nl()&&after==51&&(name==1||name==3||name==5)) {
