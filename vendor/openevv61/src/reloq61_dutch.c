@@ -41,6 +41,7 @@ void delta_lang_bind_nlnl61(void)
 int reloq61_nl(void){return delta_lang_now()->id==0xc0000&&!getenv("NL_OFF");}
 int reloq61_nl_knob(const char *name,int value){const char *s=getenv(name);return s?atoi(s):value;}
 int reloq_dede61_begins_word(void *,const struct reloq61_spr_phone *);
+int reloq_dede61_syllable_stress(delta_state *,const struct reloq61_spr_phone *);
 /* Settings below are relative and limited here, so that the default leaves
  * every context as it was and no combination can leave the safe range. */
 static int limited(const char *name,int least,int most,int value)
@@ -53,7 +54,7 @@ static int chosen(const char *name)
 {
     static const struct {const char *name;int percent;} by_ear[]={{"NL_UI2",112},{"NL_UI2END",87},{"NL_EE1",108},{"NL_EE1END",85},
         {"NL_ENMLEN",65},{"NL_JREL",25},{"NL_JLEN",75},{"NL_IELEN",120},{"NL_IEILEN",135},{"NL_W2FRONT",170},{"NL_WGLIDE",60},{"NL_WINTO",60},
-        {"NL_GLEN",75},{"NL_EU1",112},{"NL_EU1END",85},{"NL_EU2",110},{"NL_EU2END",120},{"NL_L2",62},{"NL_STOPINTO",40}};
+        {"NL_GLEN",75},{"NL_EU1",112},{"NL_EU1END",85},{"NL_EU2",110},{"NL_EU2END",120},{"NL_L2",62},{"NL_MO2",112},{"NL_STOPINTO",40}};
     for(size_t i=0;i<sizeof by_ear/sizeof *by_ear;++i)if(!strcmp(name,by_ear[i].name))return by_ear[i].percent;
     return 100;
 }
@@ -209,7 +210,7 @@ void reloq61_nl_release(void *state,int32_t at,int16_t *length)
     if(reloq61_nl()&&(name==1||name==3||name==5)&&(after==15||after==21||after==22||after==24||after==27))
         *length=(int16_t)scaled(*length,after==27?"NL_WREL":"NL_CLUS",30,130);
     if(reloq61_nl()&&after==15&&(name==2||name==4||name==6)) /* German breath after b, d and g makes "drie" sound like "trie" */
-        *length=(int16_t)scaled(*length,"NL_DREL",20,100);
+        *length=(int16_t)((int64_t)*length*limited("NL_DREL",20,100,reloq61_nl_mouth()?24:100)/100);
     if(reloq61_nl()&&after==26&&!reloq_dede61_begins_word(state,&next)&&(name==1||name==3||name==5)) /* voiced here, so a long one adds a vowel: koek-e-je */
         *length=(int16_t)scaled(*length,"NL_JREL",15,100);
     if(reloq61_nl()&&after==51&&(name==1||name==3||name==5)) {
@@ -281,14 +282,14 @@ static void trial_tones(unsigned name,unsigned before,unsigned after,int16_t *f)
     for(int k=0;k<6;++k) {
         char knob[24];
         snprintf(knob,sizeof knob,"NL_T%uC%uP%d",key,context,k);
-        int own=key==41&&!context?eu[k]:100,percent=getenv("NL_FIT")?limited(knob,50,180,own):own,at=k/2*4+k%2*2;
+        int own=key==41&&!context&&!reloq61_nl_mouth()?eu[k]:100,percent=getenv("NL_FIT")?limited(knob,50,180,own):own,at=k/2*4+k%2*2;
         if(percent==100||f[at-k%2*2]<=0)continue;
         /* Without an end of its own a tone stays level. */
         int from=k%2&&f[at]<=0?f[at-2]:f[at];
         f[at]=(int16_t)(from*percent/100);
     }
 }
-/* NL_MOUTH 1: where the mouth starts and ends in each vowel, by its neighbours, as measured in Dutch speech
+/* NL_MOUTH 1, a trial: where the mouth starts and ends in each vowel, by its neighbours and stress, as measured in Dutch speech
  * instead of in German. The second parts of ij, ui and ou have keys of their own. */
 int reloq61_nl_mouth(void){return reloq61_nl()&&limited("NL_MOUTH",0,1,0);}
 static int beside(unsigned name)
@@ -303,18 +304,22 @@ static int beside(unsigned name)
     }
     return name>=28&&name<=43?6:7;
 }
-static int mouth(unsigned name,unsigned before,unsigned after,int16_t *f)
+static int mouth(unsigned name,unsigned before,unsigned after,int stressed,int16_t *f)
 {
-    static const struct {int name;int16_t hz[6],shift[16][6];} sounds[]={
+    static const struct {int name;int16_t hz[6],shift[17][6];} sounds[]={
 #include "reloq61_dutch_mouth.inc"
     };
+    if(name==38) { /* the measured o was the worst of four, a brighter one of our own the best: blind sets 117 C and 119 D */
+        scale_all(f,1,"NL_MO2",80,130);
+        return 1;
+    }
     int second=name==26?(before==31?102:before==42?103:0):name==27&&before==34?104:0;
     int key=second?second:name==31&&after==26?100:name==34&&after==27?101:(int)name;
     for(size_t i=0;i<sizeof sounds/sizeof *sounds;++i) {
         if(sounds[i].name!=key)continue;
         const int16_t *left=sounds[i].shift[second?0:beside(before)],*right=sounds[i].shift[8+beside(after)];
         for(int k=0;k<6;++k) /* the table has the three starts first, f has start and end side by side */
-            f[k%3*4+k/3*2]=(int16_t)((int64_t)sounds[i].hz[k]*(1000+left[k])*(1000+right[k])/1000000);
+            f[k%3*4+k/3*2]=(int16_t)((int64_t)sounds[i].hz[k]*(1000+left[k])*(1000+right[k])/1000000*(1000+(stressed?sounds[i].shift[16][k]:0))/1000);
         return 1;
     }
     return 0;
@@ -406,7 +411,7 @@ void reloq61_nl_formants(void *state,int32_t at,int16_t *f,int16_t *hiss)
             if(end<f[8])f[10]=(int16_t)end;
         }
     }
-    if(!reloq61_nl_mouth()||!mouth(name,previous,after,f))trial_tones(name,previous,after,f);
+    if(!reloq61_nl_mouth()||!mouth(name,previous,after,reloq_dede61_syllable_stress(state,&p)>0,f)||getenv("NL_FIT"))trial_tones(name,previous,after,f);
     if(getenv("NL_TRACE"))show("F>",name,f);
 }
 /* A trill is one or two brief tongue contacts that dip the voice. */
@@ -424,7 +429,7 @@ int reloq61_nl_trill(void *state,int32_t at,int16_t stream,int16_t value,int32_t
         in_je(state,&p,name,after)?je_softer(state,&p,name):final_en(state,&p,name)?limited("NL_ENSOFT",0,24,6):
         linking_en(state,&p,name)?limited("NL_ENMSOFT",0,24,6):0;
     if(value>=30)softer-=trial("GAIN",name,-20,12,name==4?12:0);   /* d: chosen by ear, blind set 46 C */
-    if(value>0&&value<30&&after==15&&(name==2||name==4||name==6))softer-=limited("NL_DVOICE",value,50,value)-value;   /* voice while the mouth is closed */
+    if(value>0&&value<30&&after==15&&(name==2||name==4||name==6))softer-=limited("NL_DVOICE",value,50,reloq61_nl_mouth()?45:value)-value;   /* voice while the mouth is closed */
     value=(int16_t)(value-softer);
     if(from==to&&from>last&&is_vowel(state,&p)) {
         /* Loudness of vowel and soft r is one line, planned at the vowel; this

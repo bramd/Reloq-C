@@ -122,7 +122,7 @@ int reloq_dede61_initial_r(void *state)
 /* Source modes from the previous German composer: a four-phase long onset,
  * a two-phase medial onset, or a continuously voiced medial onset. Cluster
  * consonants keep their separate excitation and diplophonia. */
-static int syllable_stress(delta_state *d,const struct reloq61_spr_phone *p)
+int reloq_dede61_syllable_stress(delta_state *d,const struct reloq61_spr_phone *p)
 {
     int32_t left=*EVV_AT(const int32_t *,p->node)&~3;
     int32_t owner=vgetsc(d,1,1,left,7);
@@ -152,7 +152,7 @@ int reloq_dede61_old_r_source(void *state)
     if(!prior_phone(d,&r,&previous))return 1;
     unsigned prior_name=reloq61_spr_feature(d,&previous,0);
     if(prior_name==51)return 1; /* fresh utterance after a pause */
-    int before=syllable_stress(d,&previous),after=syllable_stress(d,&r);
+    int before=reloq_dede61_syllable_stress(d,&previous),after=reloq_dede61_syllable_stress(d,&r);
     int prior_vowel=reloq61_spr_feature(d,&previous,1)==1;
     if(prior_vowel&&before==1&&after==0)return vowel==36?3:2;
     if((before==0&&after==1)||(vowel>=27&&vowel<=32)||
