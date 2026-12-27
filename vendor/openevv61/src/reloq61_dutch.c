@@ -144,6 +144,9 @@ void reloq61_nl_consonant(void *state,int32_t at,int32_t *length,int16_t *burst)
         if(final_en(state,&p,name))*length=(int32_t)((int64_t)*length*limited("NL_ENLEN",30,100,75)/100);
         if(name==10)*length=(int32_t)((int64_t)*length*reloq61_nl_knob("NL_ZLEN",105)/100);
         if(name==14)*length=scaled(*length,"NL_GLEN",50,120);
+        /* The German s lingers in maatschappij (96 ms against 64 in Dutch) and before a pause (180 against 140). */
+        if(name==9&&(after==0||after==51))*length=scaled(*length,"NL_SEND",40,120);
+        else if(name==9&&(after==14||stop(after))&&prior(state,&p,&left)&&stop(reloq61_spr_feature(state,&left,0)))*length=scaled(*length,"NL_SSTOP",40,120);
         *length=(int32_t)((int64_t)*length*trial("LEN",name,40,180,100)/100);
     }
     if(getenv("NL_TRACE"))fprintf(stderr,"C %u %d>%d burst %d>%d\n",name,was/10000,*length/10000,release,*burst);
