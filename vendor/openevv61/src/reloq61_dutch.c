@@ -260,6 +260,15 @@ static void scale_all(int16_t *f,int formant,const char *name,int least,int most
 /* Strength of the hiss of g/ch and v, added where German corrects f and v. */
 int reloq61_nl_hiss(unsigned name)
 {return !reloq61_nl()?0:trial("HISS",name,-20,12,0)+(name==14?limited("NL_GHISS",-12,8,-7):name==8?limited("NL_VHISS",-12,8,0):0);}
+/* The hiss of s and z through the third to fifth resonance. German s only uses the fifth, which sounds sharp in Dutch. */
+int16_t reloq61_nl_noise(unsigned name,int16_t stream,int16_t value)
+{
+    if(name==9&&stream==24)return (int16_t)limited("NL_S3",0,60,value);
+    if(name==9&&stream==25)return (int16_t)limited("NL_S4",0,60,value);
+    if(name==9&&stream==26)return (int16_t)limited("NL_S5",0,60,value);
+    if(name==10&&stream==24)return (int16_t)limited("NL_Z3",0,60,value);
+    return value;
+}
 static void show(const char *when,unsigned name,const int16_t *f)
 {fprintf(stderr,"%s %u F1 %d %d F2 %d %d F3 %d %d\n",when,name,f[0],f[2],f[4],f[6],f[8],f[10]);}
 /* NL_RLINK 2: the r keeps its own syllable and rolls before a word that starts with a vowel. Feature 15 is 1 after an h. */
