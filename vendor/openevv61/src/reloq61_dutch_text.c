@@ -665,9 +665,9 @@ static void say(struct output *b,const char *w,int alone)
         if(q)strcpy(p,q);else {memmove(p+1,p,strlen(p)+1);*p='\'';}
     }
     finish(p,o);
-    /* komt ze, heeft veel: s and f after a voiceless sound, but not in digits, which must stay clear */
+    /* komt ze: s and f after a t, but not in digits, which must stay clear. "ik zoek" keeps its z: a full s sounds German, chosen by ear in blind set 99 A */
     size_t n=b->length;
-    if(b->running&&n>2&&b->text[n-1]==' '&&b->text[n-2]==']'&&in(b->text[n-3],"ptkfsxS")&&in(*o,"vz"))*o=(char)unvoice(*o);
+    if(b->running&&n>2&&b->text[n-1]==' '&&b->text[n-2]==']'&&b->text[n-3]=='t'&&in(*o,"vz"))*o=(char)unvoice(*o);
     emit(b,o);
 }
 static void unit(struct output *b,unsigned n,int ordinal)

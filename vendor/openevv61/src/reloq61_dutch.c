@@ -208,6 +208,8 @@ void reloq61_nl_release(void *state,int32_t at,int16_t *length)
     }
     if(reloq61_nl()&&(name==1||name==3||name==5)&&(after==15||after==21||after==22||after==24||after==27))
         *length=(int16_t)scaled(*length,after==27?"NL_WREL":"NL_CLUS",30,130);
+    if(reloq61_nl()&&after==15&&(name==2||name==4||name==6)) /* German breath after b, d and g makes "drie" sound like "trie" */
+        *length=(int16_t)scaled(*length,"NL_DREL",20,100);
     if(reloq61_nl()&&after==26&&!reloq_dede61_begins_word(state,&next)&&(name==1||name==3||name==5)) /* voiced here, so a long one adds a vowel: koek-e-je */
         *length=(int16_t)scaled(*length,"NL_JREL",15,100);
     if(reloq61_nl()&&after==51&&(name==1||name==3||name==5)) {
@@ -285,6 +287,37 @@ static void trial_tones(unsigned name,unsigned before,unsigned after,int16_t *f)
         int from=k%2&&f[at]<=0?f[at-2]:f[at];
         f[at]=(int16_t)(from*percent/100);
     }
+}
+/* NL_MOUTH 1: where the mouth starts and ends in each vowel, by its neighbours, as measured in Dutch speech
+ * instead of in German. The second parts of ij, ui and ou have keys of their own. */
+int reloq61_nl_mouth(void){return reloq61_nl()&&limited("NL_MOUTH",0,1,0);}
+static int beside(unsigned name)
+{
+    switch(name) {
+    case 0: case 51: return 0;
+    case 1: case 2: case 7: case 8: case 21: return 1;                       /* lips */
+    case 3: case 4: case 9: case 10: case 11: case 12: case 22: return 2;    /* teeth */
+    case 5: case 6: case 13: case 14: case 23: return 3;                     /* back of the mouth */
+    case 26: case 28: case 29: return 4;
+    case 27: case 35: case 37: case 38: return 5;
+    }
+    return name>=28&&name<=43?6:7;
+}
+static int mouth(unsigned name,unsigned before,unsigned after,int16_t *f)
+{
+    static const struct {int name;int16_t hz[6],shift[16][6];} sounds[]={
+#include "reloq61_dutch_mouth.inc"
+    };
+    int second=name==26?(before==31?102:before==42?103:0):name==27&&before==34?104:0;
+    int key=second?second:name==31&&after==26?100:name==34&&after==27?101:(int)name;
+    for(size_t i=0;i<sizeof sounds/sizeof *sounds;++i) {
+        if(sounds[i].name!=key)continue;
+        const int16_t *left=sounds[i].shift[second?0:beside(before)],*right=sounds[i].shift[8+beside(after)];
+        for(int k=0;k<6;++k) /* the table has the three starts first, f has start and end side by side */
+            f[k%3*4+k/3*2]=(int16_t)((int64_t)sounds[i].hz[k]*(1000+left[k])*(1000+right[k])/1000000);
+        return 1;
+    }
+    return 0;
 }
 void reloq61_nl_formants(void *state,int32_t at,int16_t *f,int16_t *hiss)
 {
@@ -373,7 +406,7 @@ void reloq61_nl_formants(void *state,int32_t at,int16_t *f,int16_t *hiss)
             if(end<f[8])f[10]=(int16_t)end;
         }
     }
-    trial_tones(name,previous,after,f);
+    if(!reloq61_nl_mouth()||!mouth(name,previous,after,f))trial_tones(name,previous,after,f);
     if(getenv("NL_TRACE"))show("F>",name,f);
 }
 /* A trill is one or two brief tongue contacts that dip the voice. */
@@ -391,6 +424,7 @@ int reloq61_nl_trill(void *state,int32_t at,int16_t stream,int16_t value,int32_t
         in_je(state,&p,name,after)?je_softer(state,&p,name):final_en(state,&p,name)?limited("NL_ENSOFT",0,24,6):
         linking_en(state,&p,name)?limited("NL_ENMSOFT",0,24,6):0;
     if(value>=30)softer-=trial("GAIN",name,-20,12,name==4?12:0);   /* d: chosen by ear, blind set 46 C */
+    if(value>0&&value<30&&after==15&&(name==2||name==4||name==6))softer-=limited("NL_DVOICE",value,50,value)-value;   /* voice while the mouth is closed */
     value=(int16_t)(value-softer);
     if(from==to&&from>last&&is_vowel(state,&p)) {
         /* Loudness of vowel and soft r is one line, planned at the vowel; this

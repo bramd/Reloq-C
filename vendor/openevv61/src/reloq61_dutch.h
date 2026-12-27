@@ -2,6 +2,7 @@
 #define RELOQ61_DUTCH_H
 #include <stdint.h>
 int reloq61_nl(void);
+int reloq61_nl_mouth(void);
 int reloq61_nl_knob(const char *,int);
 void reloq61_nl_consonant(void *,int32_t,int32_t *,int16_t *);
 void reloq61_nl_vowel(void *,int32_t,int32_t *);

@@ -313,7 +313,8 @@ int32_t reloq_dede61_doF(void *state,int32_t p0,int32_t p1,int32_t p2,int32_t p3
             if(right.field>0)right.field=target;
         }
     }
-    if(stream.field>=1&&stream.field<=3&&reloq_dede61_final_text_a(d)) {
+    const int nl_mouth=reloq61_nl_mouth();   /* its own targets are final */
+    if(!nl_mouth&&stream.field>=1&&stream.field<=3&&reloq_dede61_final_text_a(d)) {
         static const int16_t target[]={800,1220,2500};
         const int16_t long_left=stream.field==2?final_a_f2(d):target[stream.field-1];
         const int16_t short_left=left.field;
@@ -325,7 +326,7 @@ int32_t reloq_dede61_doF(void *state,int32_t p0,int32_t p1,int32_t p2,int32_t p3
         else if(right.field==-1&&short_left>0)
             right.field=(int16_t)((short_left+3*target[stream.field-1])/4);
     }
-    if(stream.field>=1&&stream.field<=2) {
+    if(!nl_mouth&&stream.field>=1&&stream.field<=2) {
         int context=e_after_i(d);
         if(context&&left.field>0) {
             if(stream.field==1)left.field=context==2?400:370;
@@ -335,7 +336,7 @@ int32_t reloq_dede61_doF(void *state,int32_t p0,int32_t p1,int32_t p2,int32_t p3
             }
         }
     }
-    if(stream.field>=1&&stream.field<=3&&e_j_glide(d)) {
+    if(!nl_mouth&&stream.field>=1&&stream.field<=3&&e_j_glide(d)) {
         const struct reloq61_glide_options tuning=reloq61_glide_options_current();
         /* The native /aj/ glide (as in "drei") has a lower F3 than /Ej/.
          * Move F3 toward it independently of opening and F2; no added
@@ -346,7 +347,7 @@ int32_t reloq_dede61_doF(void *state,int32_t p0,int32_t p1,int32_t p2,int32_t p3
         if(left.field>0)left.field=target[stream.field-1];
         if(right.field>0)right.field=target[stream.field-1];
     }
-    if(stream.field==2&&unstressed_e_before_r(d)) {
+    if(!nl_mouth&&stream.field==2&&unstressed_e_before_r(d)) {
         if(left.field>0)left.field=reloq61_nl_scaled(2150,"NL_EER2",80,112);
         if(right.field>0)right.field=reloq61_nl_scaled(2150,"NL_EER2END",75,115);
     }
