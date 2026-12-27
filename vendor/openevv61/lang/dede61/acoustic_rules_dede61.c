@@ -36,12 +36,6 @@ static int16_t consonant_r_source(void *state,int16_t stream,int16_t value)
         unsigned sibilant=small_male_8k_sibilant(state);
         if(sibilant)return sibilant==9?48:50; /* A3F, as in the earlier model */
     }
-    if(reloq61_nl()&&stream>=24&&stream<=26) {
-        int16_t rate;int32_t at;struct reloq61_spr_phone phone;
-        memcpy(&rate,(const unsigned char *)state+DG_BASE+3114,2);memcpy(&at,(const unsigned char *)state+DG_BASE+712,4);
-        /* Fitted at this rate only; the others divide the hiss differently. */
-        if(rate==11025&&reloq61_spr_phone_at(state,at,&phone))return reloq61_nl_noise(reloq61_spr_feature(state,&phone,0),stream,value);
-    }
     int16_t aspiration,diplophonia;
     memcpy(&aspiration,(const unsigned char *)state+DG_BASE+942,2);
     memcpy(&diplophonia,(const unsigned char *)state+DG_BASE+934,2);
